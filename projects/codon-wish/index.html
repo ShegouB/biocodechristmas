@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A wish hidden in codons</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b132b;color:#fff;max-width:640px;margin:auto;padding:24px}
+h1{color:#ffd166}
+textarea{box-sizing:border-box;width:100%;height:90px;font:16px monospace;padding:10px;border-radius:8px}
+button{margin:12px 8px 12px 0;padding:10px 18px;border:0;border-radius:8px;background:#ffd166;color:#0b132b;font-weight:700;cursor:pointer}
+#out{font:20px monospace;overflow-wrap:anywhere;background:#1b4332;padding:14px;border-radius:8px;min-height:24px}
+small{color:#b8c2dd}
+</style>
+</head>
+<body>
+<h1>A wish hidden in codons</h1>
+<p>Type a message to write it in DNA, or paste DNA to read it.</p>
+<textarea id="in" aria-label="Message or DNA">MERRY CHRISTMAS</textarea>
+<button id="enc">Write in DNA</button><button id="dec">Read the DNA</button>
+<div id="out" aria-live="polite"></div>
+<p><small>Each letter is the one-letter code of an amino acid, so B, J, O, U, X and Z are not available. In this game, the stop codon TAA marks a space.</small></p>
+<script>
+const AA="FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG";
+const table={};let i=0;
+for(const a of "TCAG")for(const b of "TCAG")for(const c of "TCAG")table[a+b+c]=AA[i++];
+const pick={A:"GCG",C:"TGC",D:"GAT",E:"GAA",F:"TTT",G:"GGT",H:"CAT",I:"ATT",K:"AAA",L:"CTG",
+M:"ATG",N:"AAC",P:"CCG",Q:"CAG",R:"CGT",S:"AGC",T:"ACC",V:"GTG",W:"TGG",Y:"TAT"," ":"TAA"};
+function encode(text){
+  const chars=[...text.trim().toUpperCase().replace(/\s+/g," ")];
+  const bad=[...new Set(chars.filter(c=>!pick[c]))];
+  if(bad.length)return "Not available: "+bad.join(" ");
+  return chars.map(c=>pick[c]).join(" ");
+}
+function decode(dna){
+  const s=dna.toUpperCase().replace(/\s+/g,"").replace(/U/g,"T");
+  if(!s||s.length%3||/[^ATGC]/.test(s))return "Enter complete codons using A, T, G and C.";
+  return s.match(/.{3}/g).map(c=>c==="TAA"?" ":table[c]).join("");
+}
+const $=id=>document.getElementById(id);
+$("enc").onclick=()=>$("out").textContent=encode($("in").value);
+$("dec").onclick=()=>$("out").textContent=decode($("in").value);
+</script>
+</body>
+</html>

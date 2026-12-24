@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNA Snowflakes</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b132b;color:#fff;max-width:640px;margin:auto;padding:20px;text-align:center}
+input{font-size:17px;padding:10px;border-radius:8px;border:0;width:60%}
+button{margin:6px;padding:10px 14px;border:0;border-radius:8px;background:#ffd166;color:#0b132b;font-weight:700;cursor:pointer}
+canvas{width:100%;border-radius:12px;margin-top:10px}
+#dna{font:13px monospace;overflow-wrap:anywhere;color:#b8c2dd}
+</style>
+</head>
+<body>
+<h1>DNA Snowflakes</h1>
+<p>Type your name. It becomes DNA, and the DNA becomes snow.</p>
+<input id="name" maxlength="24" value="Boris" aria-label="Your name">
+<button id="grow">Grow</button><br>
+<button id="normal">HBB</button><button id="sickle">HBB sickle variant</button><button id="save">Download PNG</button><button id="video">Download video</button>
+<canvas id="c" width="1080" height="1350"></canvas>
+<p id="dna"></p>
+<script>
+const HBB="ATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAAC";
+const COL={A:"#ff6b76",T:"#ffd166",G:"#4cc9f0",C:"#f8f9fa"};
+const FREQ={A:440,T:523.25,G:659.25,C:783.99};
+const $=id=>document.getElementById(id);
+const g=$("c").getContext("2d");
+const snow=Array.from({length:150},()=>[Math.random()*1080,Math.random()*1350,0.4+Math.random(),1+Math.random()*3]);
+let seq="",title="",mark=-1,start=0,played=0,audio=null,tape=null,recording=false;
+
+// Two bits per base: 00=A, 01=C, 10=G, 11=T
+function toDNA(text){
+  return [...new TextEncoder().encode(text)]
+    .map(b=>[6,4,2,0].map(s=>"ACGT"[(b>>s)&3]).join("")).join("");
+}
+function line(x1,y1,x2,y2,color,width){
+  g.strokeStyle=color;g.lineWidth=width;g.lineCap="round";
+  g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+}
+function arm(count){
+  const step=430/seq.length;
+  for(let i=0;i<count;i++){
+    const b=seq[i],y=-i*step,end=y-step,hit=i===mark,c=hit?"#ff0033":COL[b];
+    line(0,y,0,end,c,hit?9:4);
+    // A: stem, T: short twigs, G: long twigs, C: crystal plate
+    if(b==="T"||b==="G"){
+      const len=(b==="G"?95:48)*(1-i/seq.length*0.6);
+      for(const side of [-1,1])line(0,end,side*len*0.87,end-len*0.5,c,hit?8:3);
+    }
+    if(b==="C"){
+      const r=Math.min(24,Math.max(9,step));
+      g.strokeStyle=c;g.lineWidth=3;g.beginPath();
+      g.moveTo(0,end-r);g.lineTo(r*0.6,end);g.lineTo(0,end+r);g.lineTo(-r*0.6,end);
+      g.closePath();g.stroke();
+    }
+  }
+}
+function note(base){
+  if(!audio)return;
+  const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
+  o.frequency.value=FREQ[base];
+  v.gain.setValueAtTime(0.12,t);v.gain.exponentialRampToValueAtTime(0.001,t+0.3);
+  o.connect(v).connect(audio.destination);v.connect(tape);o.start(t);o.stop(t+0.3);
+}
+function frame(now){
+  g.fillStyle="#0b132b";g.fillRect(0,0,1080,1350);
+  g.fillStyle="#7885a8";
+  for(const f of snow){
+    f[1]=(f[1]+f[2])%1350;
+    g.beginPath();g.arc(f[0],f[1],f[3],0,7);g.fill();
+  }
+  const count=Math.max(0,Math.min(seq.length,Math.floor((now-start)/90)));
+  if(count>played){note(seq[count-1]);played=count;}
+  for(let k=0;k<6;k++){
+    g.save();g.translate(540,650);g.rotate(k*Math.PI/3);arm(count);g.restore();
+  }
+  g.textAlign="center";g.fillStyle="#fff";g.font="bold 54px system-ui";
+  g.fillText(title,540,100,1000);
+  g.font="32px system-ui";g.fillStyle="#ffd166";
+  g.fillText("A snowflake grown from DNA | #BioCodeChristmas",540,1270,1000);
+  requestAnimationFrame(frame);
+}
+function show(dna,label,highlight){
+  seq=dna;title=label;mark=highlight;played=0;start=performance.now();
+  $("dna").textContent=dna;
+}
+function sound(){if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();tape=audio.createMediaStreamDestination();}
+  audio.resume();}
+function fromName(){
+  const n=$("name").value.trim().toUpperCase();
+  if(n)show(toDNA(n),n,-1);
+}
+$("grow").onclick=()=>{sound();fromName();};
+$("normal").onclick=()=>{sound();show(HBB,"Human HBB",-1);};
+$("sickle").onclick=()=>{sound();show(HBB.slice(0,19)+"T"+HBB.slice(20),"HBB: one base changed",19);};
+$("save").onclick=()=>{
+  const a=document.createElement("a");
+  a.download="my_dna_snowflake.png";a.href=$("c").toDataURL();a.click();
+};
+$("video").onclick=()=>{
+  if(recording)return;
+  if(!window.MediaRecorder||!$("c").captureStream){alert("Video recording is not supported in this browser.");return;}
+  sound();
+  const stream=$("c").captureStream(30);
+  tape.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const type=["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+  const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8000000});
+  const parts=[],buttons=document.querySelectorAll("button");
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob(parts,{type}));
+    a.download="my_dna_snowflake."+(type.includes("mp4")?"mp4":"webm");
+    a.click();
+    recording=false;buttons.forEach(b=>b.disabled=false);
+  };
+  recording=true;buttons.forEach(b=>b.disabled=true);
+  show(seq,title,mark);rec.start();
+  setTimeout(()=>rec.stop(),Math.max(6000,seq.length*90+2500));
+};
+fromName();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
