@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Gift We Inherit</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#e9c77b;--ink:#05070f;--mute:#9aa3bd;--line:rgba(233,199,123,.25)}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#f6f1e7;text-align:center;background:radial-gradient(ellipse at 50% 0,#1b2447,var(--ink) 65%) fixed var(--ink)}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:920px;margin:auto;padding:32px 18px}
+h1,h2{font-family:'Cormorant Garamond',Georgia,serif;margin:0}
+h1{font-size:clamp(42px,9vw,82px);background:linear-gradient(100deg,#a9824a,#fff1c4,#a9824a);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:-200%}}
+.kicker{letter-spacing:.35em;font-size:11px;color:var(--gold);text-transform:uppercase}
+section{overflow:hidden;margin:26px 0;padding:24px;border:1px solid var(--line);border-radius:24px;background:rgba(255,255,255,.035);backdrop-filter:blur(12px)}
+.parents{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+button{font:600 14px Inter,system-ui,sans-serif;cursor:pointer;border-radius:40px;border:1px solid var(--line);background:transparent;color:#f6f1e7;padding:10px 16px;transition:.25s}
+button:hover{transform:translateY(-2px);border-color:var(--gold)}
+button.on,.cta{background:linear-gradient(135deg,#f7dfa0,#b88a44);color:var(--ink)}
+.chips button{margin:4px}
+.stage{position:relative;height:320px;perspective:900px;cursor:pointer}
+.box{position:absolute;left:50%;top:150px;width:130px;height:110px;margin-left:-65px;transform-style:preserve-3d;transform:rotateX(-18deg) rotateY(35deg);transition:.6s}
+.face,.lid i{position:absolute;background:linear-gradient(90deg,#7d1128 42%,#e9c77b 42% 58%,#7d1128 58%)}
+.face{width:130px;height:110px}
+.f1{transform:translateZ(65px)}.f2{transform:rotateY(90deg) translateZ(65px);filter:brightness(.65)}
+.f3{transform:rotateY(-90deg) translateZ(65px);filter:brightness(.65)}.f4{transform:rotateY(180deg) translateZ(65px)}
+.lid{position:absolute;top:-22px;left:-5px;width:140px;height:24px;transform-style:preserve-3d;transition:.6s cubic-bezier(.2,1.6,.4,1)}
+.lid i{width:140px;height:24px;transform:translateZ(70px)}
+.lid i+i{height:140px;top:-58px;transform:translateY(-12px) rotateX(90deg)}
+.open .lid{transform:translate3d(100px,-55px,0) rotateZ(28deg)}
+.orb{position:absolute;top:50px;width:62px;height:62px;border-radius:50%;line-height:62px;font:700 30px/62px 'Cormorant Garamond',Georgia,serif;color:var(--ink);box-shadow:0 0 34px currentColor;transition:1s cubic-bezier(.6,-.2,.3,1)}
+#o1{left:6%;background:#8fd8ff}#o2{right:6%;background:#f7dfa0}
+.open #o1{left:calc(50% - 66px);top:55px;z-index:2}.open #o2{right:calc(50% - 66px);top:55px;z-index:2}
+#result{min-height:96px}#result h2{font-size:44px;color:var(--gold)}
+.punnett{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px;margin:16px auto}
+.cell{padding:16px;border:1px solid var(--line);border-radius:16px;transition:.4s}
+.cell b{font:700 30px 'Cormorant Garamond',Georgia,serif;display:block}
+.cell.hit{background:rgba(233,199,123,.22);box-shadow:0 0 28px rgba(233,199,123,.5);transform:scale(1.05)}
+#stars{width:100%;height:200px}
+small{color:var(--mute);display:block;line-height:1.6}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main>
+<div class="kicker">BioCode Christmas &middot; Day 3</div>
+<h1>The Gift We Inherit</h1>
+<p>Two parents. One gene from each. Every child is a new draw.</p>
+<section class="parents">
+<div><div class="kicker">First parent</div><div class="chips" id="p1"></div></div>
+<div><div class="kicker">Second parent</div><div class="chips" id="p2"></div></div>
+</section>
+<section><h2>The film</h2><canvas id="film" width="1080" height="1350" style="width:100%;max-width:460px;border-radius:18px;margin:14px auto;display:block"></canvas>
+<button class="cta" id="play">Play the film</button> <button id="rec">Download film</button></section>
+<section>
+<div class="stage" id="stage" role="button" tabindex="0" aria-label="Unwrap one child">
+<div class="orb" id="o1">?</div><div class="orb" id="o2">?</div>
+<div class="box"><div class="face f1"></div><div class="face f2"></div><div class="face f3"></div><div class="face f4"></div><div class="lid"><i></i><i></i></div></div>
+</div>
+<div id="result" aria-live="polite"></div>
+<button class="cta" id="gift">Unwrap a gift</button> <button id="many">Light 100 stars</button> <button id="card">Download Christmas card</button>
+</section>
+<section><h2>The four possibilities</h2><div class="punnett" id="punnett"></div><small>Each square is a 25% chance, at every pregnancy.</small></section>
+<section><h2>Your constellation</h2><canvas id="stars" width="800" height="200"></canvas><small id="tally"></small></section>
+<small>Educational model of the A, S and C alleles only. It does not cover thalassemia or other variants. For personal decisions, get tested and speak with a health professional or genetic counsellor. Nothing you choose is stored or sent.</small>
+</main>
+<script>
+const TYPES=["AA","AS","AC","SS","SC","CC"];
+const INFO={AA:"usual hemoglobin",AS:"sickle cell trait (carrier)",AC:"hemoglobin C trait (carrier)",SS:"sickle cell disease",SC:"sickle cell disease (SC form)",CC:"hemoglobin C disease"};
+const COLOR={AA:"#f6f1e7",AS:"#8fd8ff",AC:"#b9a7ff",SS:"#ff5d73",SC:"#ff9a62",CC:"#7ee0b0"};
+const $=id=>document.getElementById(id);
+const parent={p1:"AS",p2:"AS"};
+let kids=[],busy=false,audio=null,timer;
+const order=(a,b)=>TYPES.includes(a+b)?a+b:b+a;
+const pick=s=>s[Math.random()*2|0];
+
+for(const id in parent)for(const t of TYPES){
+  const b=document.createElement("button");b.textContent=t;
+  b.onclick=()=>{parent[id]=t;reset();};$(id).append(b);
+}
+let tape=null;
+function chime(notes){
+  if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();tape=audio.createMediaStreamDestination();}
+  audio.resume();
+  notes.forEach((f,i)=>{
+    const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+i*.12;
+    o.frequency.value=f;v.gain.setValueAtTime(.1,t);v.gain.exponentialRampToValueAtTime(.001,t+1);
+    o.connect(v).connect(audio.destination);v.connect(tape);o.start(t);o.stop(t+1);
+  });
+}
+function punnett(hit){
+  $("punnett").innerHTML=[0,1].flatMap(i=>[0,1].map(j=>{
+    const k=order(parent.p1[i],parent.p2[j]);
+    return `<div class="cell${hit&&hit[0]===i&&hit[1]===j?" hit":""}"><b style="color:${COLOR[k]}">${k}</b>${INFO[k]}</div>`;
+  })).join("");
+}
+function sky(){
+  const g=$("stars").getContext("2d");g.clearRect(0,0,800,200);
+  kids.slice(-400).forEach((k,i)=>{
+    g.fillStyle=g.shadowColor=COLOR[k];g.shadowBlur=10;
+    g.beginPath();g.arc(12+(i%40)*19.9,12+Math.floor(i/40)*19,4.5,0,7);g.fill();
+  });
+  const n={};kids.forEach(k=>n[k]=(n[k]||0)+1);
+  $("tally").textContent=kids.length?Object.entries(n).map(([k,v])=>`${k}: ${v} (${Math.round(v/kids.length*100)}%)`).join("  |  "):"Each child you unwrap becomes a star.";
+}
+function reset(){
+  clearTimeout(timer);busy=false;kids=[];
+  for(const id in parent)[...$(id).children].forEach(b=>b.classList.toggle("on",b.textContent===parent[id]));
+  $("stage").classList.remove("open");$("o1").textContent=$("o2").textContent="?";
+  $("result").innerHTML="<p>Open the gift to meet one possibility.</p>";
+  punnett();sky();
+}
+function unwrap(){
+  if(busy)return;busy=true;
+  $("stage").classList.remove("open");$("result").innerHTML="<p>Unwrapping...</p>";chime([523]);
+  timer=setTimeout(()=>{
+    const i=Math.random()*2|0,j=Math.random()*2|0,a=parent.p1[i],b=parent.p2[j],k=order(a,b);
+    $("o1").textContent=a;$("o2").textContent=b;$("stage").classList.add("open");chime([523,659,784]);
+    $("result").innerHTML=`<h2>${k}</h2>${INFO[k]}<br><small>${a} from the first parent, ${b} from the second</small>`;
+    kids.push(k);punnett([i,j]);sky();busy=false;
+  },700);
+}
+$("gift").onclick=$("stage").onclick=unwrap;
+$("stage").onkeydown=e=>{if(e.key==="Enter")unwrap();};
+$("many").onclick=()=>{
+  if(busy)return;busy=true;let n=0;chime([659,784,1047]);
+  (function add(){
+    for(let x=0;x<4;x++)kids.push(order(pick(parent.p1),pick(parent.p2)));
+    sky();if(++n<25)timer=setTimeout(add,60);else busy=false;
+  })();
+};
+$("card").onclick=()=>{
+  const c=document.createElement("canvas");c.width=1080;c.height=1350;
+  const g=c.getContext("2d");
+  g.fillStyle="#0b132b";g.fillRect(0,0,1080,1350);
+  g.fillStyle="#7885a8";
+  for(let i=0;i<160;i++){g.beginPath();g.arc(Math.random()*1080,Math.random()*1350,1+Math.random()*3,0,7);g.fill();}
+  g.fillStyle="#e63946";g.fillRect(340,520,400,330);g.fillRect(315,450,450,90);
+  g.fillStyle="#ffd166";g.fillRect(510,450,60,400);
+  g.lineWidth=30;g.strokeStyle="#ffd166";
+  for(const x of [470,610]){g.beginPath();g.ellipse(x,410,70,38,x<540?0.4:-0.4,0,7);g.stroke();}
+  g.textAlign="center";g.font="bold 80px system-ui";g.fillText("Merry Christmas",540,200);
+  g.fillStyle="#fff";g.font="42px system-ui";
+  g.fillText("Give your family the gift of knowing.",540,1000);
+  g.fillText("Learn your hemoglobin genotype.",540,1065);
+  g.fillStyle="#4cc9f0";g.font="30px system-ui";g.fillText("#BioCodeChristmas",540,1260);
+  const a=document.createElement("a");a.download="christmas_card.png";a.href=c.toDataURL();a.click();
+};
+const s=$("sky"),g=s.getContext("2d");
+const flakes=Array.from({length:110},()=>[Math.random(),Math.random(),Math.random()*2+.5]);
+(function snow(){
+  s.width=innerWidth;s.height=innerHeight;g.fillStyle="rgba(255,241,196,.5)";
+  for(const f of flakes){f[1]=(f[1]+f[2]/2500)%1;g.beginPath();g.arc(f[0]*s.width,f[1]*s.height,f[2],0,7);g.fill();}
+  requestAnimationFrame(snow);
+})();
+reset();
+
+const F=$("film"),x=F.getContext("2d");
+const HUE={A:"#8fd8ff",S:"#ff5d73",C:"#b9a7ff"};
+let t0=null,cast=null,cue=0;
+const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+function words(text,y,size,color,alpha){
+  x.globalAlpha=alpha;x.fillStyle=color;x.textAlign="center";x.shadowBlur=0;
+  x.font=`700 ${size}px 'Cormorant Garamond',Georgia,serif`;x.fillText(text,540,y,1000);x.globalAlpha=1;
+}
+function dot(px,py,r,color,glow){
+  x.fillStyle=x.shadowColor=color;x.shadowBlur=glow;x.beginPath();x.arc(px,py,r,0,7);x.fill();x.shadowBlur=0;
+}
+function helix(cx,cy,left,right,T,scale,alpha){
+  for(let i=0;i<22;i++){
+    const a=i*.55+T*2,y=cy+(i-10.5)*32*scale,w=Math.sin(a)*105*scale,z=Math.cos(a);
+    x.globalAlpha=alpha*.35;x.strokeStyle="#e9c77b";x.lineWidth=3;
+    x.beginPath();x.moveTo(cx-w,y);x.lineTo(cx+w,y);x.stroke();
+    x.globalAlpha=alpha;
+    dot(cx+w,y,(11+4*z)*scale,left,18);dot(cx-w,y,(11-4*z)*scale,right,18);
+  }
+  x.globalAlpha=1;
+}
+function cue_(n,T,at,notes){if(cue===n&&T>at){cue++;chime(notes);}}
+function film(now){
+  const T=t0===null?0:(now-t0)/1000,c=cast;
+  const bg=x.createRadialGradient(540,500,50,540,675,900);
+  bg.addColorStop(0,"#1b2447");bg.addColorStop(1,"#05070f");x.fillStyle=bg;x.fillRect(0,0,1080,1350);
+  for(const f of flakes)dot(f[0]*1080,f[1]*1350,f[2]*1.5,"rgba(255,241,196,.5)",0);
+  if(t0===null){words("The Gift We Inherit",640,96,"#e9c77b",1);words("Press play",730,44,"#f6f1e7",1);}
+  else if(T<13){
+    cue_(0,T,.2,[392,523]);cue_(1,T,4,[523,659]);cue_(2,T,7,[523,659,784,1047]);
+    const born=ease((T-5.5)/2),fade=1-born*.75;
+    words(T<4?"Two parents":T<7?"One gene from each":"A new child",150,82,"#e9c77b",1);
+    helix(270,560,HUE[c.p1[0]],HUE[c.p1[1]],T,1,fade);
+    helix(810,560,HUE[c.p2[0]],HUE[c.p2[1]],-T,1,fade);
+    words(c.p1,990,70,"#f6f1e7",fade);x.textAlign="center";
+    x.globalAlpha=fade;x.fillText(c.p2,810,990);x.globalAlpha=1;
+    if(T>4){
+      const m=ease((T-4)/2);
+      if(born<1){
+        dot(270+m*200,560,38*(1-born),HUE[c.a],50);
+        dot(810-m*200,560,38*(1-born),HUE[c.b],50);
+      }
+      helix(540,600,HUE[c.a],HUE[c.b],T,.95,born);
+    }
+    if(T>7.5){
+      words(c.k,1140,130,COLOR[c.k],ease(T-7.5));
+      words(INFO[c.k],1230,48,"#f6f1e7",ease(T-7.5));
+    }
+  }else{
+    cue_(3,T,13.2,[659,784,988]);cue_(4,T,20,[523,659,784,1047]);
+    words("100 possible children",130,70,"#e9c77b",1);
+    const shown=Math.min(100,Math.floor((T-13)*18));let i=0;
+    for(let row=0;row<10;row++)for(let col=0;col<=row*2;col++,i++){
+      if(i>=shown)break;
+      const k=c.kids[i];
+      dot(540+(col-row)*48,250+row*75,15+2*Math.sin(T*4+i),COLOR[k],25);
+    }
+    if(shown===100)dot(540,195,24+3*Math.sin(T*6),"#e9c77b",60);
+    const n={};c.kids.slice(0,shown).forEach(k=>n[k]=(n[k]||0)+1);
+    Object.keys(n).sort().forEach((k,j,a)=>{
+      x.font="700 40px Inter,system-ui,sans-serif";x.fillStyle=COLOR[k];x.textAlign="center";
+      x.fillText(`${k} ${n[k]}`,540+(j-(a.length-1)/2)*200,1050);
+    });
+    words("Give the gift of knowing.",1180,66,"#f6f1e7",ease((T-20)/1.5));
+    words("Learn your hemoglobin genotype.",1260,46,"#e9c77b",ease((T-21)/1.5));
+  }
+  requestAnimationFrame(film);
+}
+function play(){
+  chime([]);
+  const a=pick(parent.p1),b=pick(parent.p2);
+  cast={p1:parent.p1,p2:parent.p2,a,b,k:order(a,b),
+    kids:Array.from({length:100},()=>order(pick(parent.p1),pick(parent.p2)))};
+  cue=0;t0=performance.now();
+}
+$("play").onclick=play;
+$("rec").onclick=()=>{
+  if(!window.MediaRecorder||!F.captureStream){alert("Video recording is not supported in this browser.");return;}
+  play();
+  const stream=F.captureStream(30);tape.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const type=["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+  const r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8000000}),parts=[];
+  const all=document.querySelectorAll("button");all.forEach(b=>b.disabled=true);
+  r.ondataavailable=e=>parts.push(e.data);
+  r.onstop=()=>{
+    const l=document.createElement("a");l.href=URL.createObjectURL(new Blob(parts,{type}));
+    l.download="the_gift_we_inherit."+(type.includes("mp4")?"mp4":"webm");l.click();
+    all.forEach(b=>b.disabled=false);
+  };
+  r.start();setTimeout(()=>r.stop(),24000);
+};
+requestAnimationFrame(film);
+</script>
+</body>
+</html>
