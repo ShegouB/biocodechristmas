@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Transfusion Lab | The Light We Share</title>
+<title>Night Shift | The Light We Share</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header>
-  <div><b>The Light We Share</b><span>Transfusion Lab</span></div>
-  <ol id="steps"><li>Patient</li><li>Predict</li><li>Test</li><li>Explain</li></ol>
-</header>
+<header><h1>NIGHT SHIFT</h1><div><span id="case"></span><span id="saved"></span><span id="clock"></span></div></header>
+<div class="bar"><i id="time"></i></div>
 <main>
-  <section class="stage">
-    <div id="view"></div>
-    <div class="legend"><span class="a">● A antigen</span><span class="b">■ B antigen</span><span class="d">▲ RhD</span><span>Y antibody</span></div>
-    <div id="caption"></div>
+  <section id="patient">
+    <p>Incoming patient · needs red cells</p>
+    <b id="group">?</b>
+    <canvas id="ecg" width="600" height="120" aria-label="Heart monitor"></canvas>
+    <div id="drop">Drag a bag here</div>
   </section>
-  <aside>
-    <div id="panel" aria-live="polite"></div>
-    <footer>Simplified teaching model of red cell ABO and RhD compatibility, not to scale. Real transfusions require laboratory testing and a crossmatch.</footer>
-  </aside>
+  <section class="shelf">
+    <h2>Which bag can you hang?</h2>
+    <div id="bags"></div>
+    <p>Drag a bag to the patient, or tap it.</p>
+  </section>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<div id="modal" role="dialog" aria-modal="true"><div id="sheet"></div></div>
 <script src="js/compatibility.js"></script>
-<script src="js/scene.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
