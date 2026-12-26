@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HUNTED | One Night</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="c" aria-label="Hunted game view"></canvas>
+<section class="panel" id="title" hidden>
+  <svg viewBox="0 0 520 170" role="img" aria-label="Hunted">
+    <text x="20" y="135" font-family="Georgia,serif" font-weight="700" font-size="112" fill="#f4f6ff" textLength="420" lengthAdjust="spacingAndGlyphs">HUNTED</text>
+    <path d="M492 30L388 100" stroke="#ff3d5e" stroke-width="5" stroke-linecap="round"/><circle cx="385" cy="102" r="7" fill="#ff3d5e"/>
+    <g transform="translate(503 23)" stroke="#d9c4b0" stroke-width="2" fill="none"><path d="M0 0l-20 24M0 0l-4 34M0 0l12 28M0 0l16 8"/><ellipse cx="0" cy="-12" rx="26" ry="7" fill="#cfe2ff66" stroke="none" transform="rotate(-25)"/><ellipse cx="10" cy="7" rx="18" ry="6" fill="#8a3b2e" stroke="none" transform="rotate(30)"/><circle r="7" fill="#4a2c22" stroke="none"/></g>
+  </svg>
+  <p>The threat you fight is you.</p>
+  <button class="main" id="play">Play</button><button id="help">How to play</button><button id="options">Settings</button>
+  <small id="best"></small>
+</section>
+<section class="panel" id="howto" hidden>
+  <h2>How to play</h2>
+  <p><b>Hunt.</b> Drag to fly, or use the arrow keys. Find the gap in each net and feed three times.</p>
+  <p><b>Defend.</b> Your route turns red. Drag a tool onto a house or the pool (keys 1 to 4).</p>
+  <p><b>Save.</b> When the swarm comes, tap one flashing house.</p>
+  <p><b>Dawn.</b> Each protected home earns a star.</p>
+  <button class="back main">Got it</button>
+</section>
+<section class="panel" id="settings" hidden>
+  <h2>Settings</h2><button id="sound"></button><button id="quality"></button><button class="back main">Back</button>
+</section>
+<section class="panel" id="intro" hidden><p id="line"></p><button id="skip">Skip</button></section>
+<section class="panel" id="pause" hidden><h2>Paused</h2><button class="main" id="resume">Resume</button><button id="quit">Quit to title</button></section>
+<button id="pauseBtn" aria-label="Pause" hidden>II</button>
+<div id="stars" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/scene3d.js"></script>
+<script src="js/game.js"></script>
+<script src="js/menu.js"></script>
+</body>
+</html>
