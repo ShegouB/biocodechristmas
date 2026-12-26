@@ -1,9 +1,20 @@
-# 04. The Light We Share
+# 04. The Light We Share: Transfusion Lab
 
-A 3D film following one blood donation, from the bag to a patient. Choose a blood group to see who could receive the red cells.
+Pick a patient, predict a safe donor bag, watch the reaction and read the reason.
 
-Open `index.html` in a browser with an internet connection (it loads Three.js from a CDN). **Download film** records a 26-second video; keep the tab visible while it records.
+## Structure
 
-## Model
+- `index.html`: layout
+- `css/style.css`: design and responsive rules
+- `js/compatibility.js`: ABO and RhD rules, no interface code
+- `js/scene.js`: 3D cells, antigens and antibodies
+- `js/app.js`: the four steps and the score card
+- `tests/`: all 64 donor and patient pairs
 
-Simplified ABO and RhD compatibility for red cells only. It is educational and does not replace blood bank testing or medical advice.
+## Run and test
+
+Open `index.html` (internet is needed for Three.js). Run tests with `node --test tests/compatibility.test.js`.
+
+## Model limits
+
+Red cells only, ABO and RhD only, not to scale. It does not replace laboratory testing or medical advice.
