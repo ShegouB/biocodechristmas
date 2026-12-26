@@ -56,7 +56,7 @@ function drag(bag) {
   };
   bag.onpointerup = bag.onpointercancel = e => {
     const hit = moved && e.type === "pointerup" && over(e);
-    from = null; bag.style.transform = ""; $("drop").classList.remove("over");
+    from = null; bag.style.transform = ""; bag.style.zIndex = ""; $("drop").classList.remove("over");
     if (hit) answer(bag.dataset.g);
   };
   bag.onclick = () => { if (!moved) answer(bag.dataset.g); };

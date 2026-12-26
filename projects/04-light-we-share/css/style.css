@@ -16,7 +16,7 @@ h2{margin:0 0 2vh;border-bottom:10px solid #8aa0b3;padding-bottom:1.5vh}
 .bag:hover,.bag:focus-visible{transform:translateY(8px) rotate(-2deg);border-color:#fff}
 .bag span{background:#fff;color:#0c1b2a;border-radius:10px;width:76%;padding:1.5vh 0;font-size:12px;font-weight:700}
 .bag span b{display:block;font-size:min(8vh,52px)}
-#modal{position:fixed;inset:0;display:none;place-items:center;background:#040a12cc;padding:16px}
+#modal{position:fixed;z-index:10;inset:0;display:none;place-items:center;background:#040a12cc;padding:16px}
 #modal.show{display:grid}
 #sheet{background:#f6f0e8;color:#22160f;border-radius:24px;padding:28px 36px;max-width:640px;max-height:100%;overflow:auto;border-top:10px solid #0b7a53}
 #sheet.bad{border-color:#9b1c31}
