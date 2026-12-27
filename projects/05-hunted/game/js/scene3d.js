@@ -178,7 +178,7 @@ function render3d(){
   village.background=new THREE.Color(0x070b18).lerp(new THREE.Color(0xd98a6a),sun);
   hemi.intensity=.75+sun*.5;moon.color.set(0xbfd4ff).lerp(new THREE.Color(0xffb070),sun);
   homes.forEach((o,i)=>{
-    o.net.visible=!dawn&&!!(plan[i].Net||plan[i].Mend);o.screen.visible=!!plan[i].Screen;o.care.visible=!!plan[i].Treat;if(o.fever)o.fever.visible=!plan[i].Treat&&!dawn;
+    o.net.visible=!dawn&&!!(plan[i].Net||plan[i].Mend||plan[i].Dual);o.screen.visible=!!plan[i].Screen;o.care.visible=!!plan[i].Treat;if(o.fever)o.fever.visible=!plan[i].Treat&&!dawn;
     const lit=!dawn||(route.includes(i)&&bitesAt(i,plan)<3&&t>.6*route.indexOf(i));
     o.glass.emissiveIntensity=lit?1:0;o.glass.color.set(lit?0xffc46b:0x111725);o.lamp.intensity=lit?1:0;
   });

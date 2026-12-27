@@ -1,6 +1,6 @@
 // ---------- on-screen interface ----------
-const atRisk=i=>route.includes(i)&&!used&&!plan[i].Net&&bitesAt(i,plan)>=3;
-const INFO={Net:"Protects the sleeper",Screen:"Blocks the window",Drain:"Fewer mosquitoes hatch",Treat:"Cares for the fever",Mend:"Sews a small tear"};
+const atRisk=i=>route.includes(i)&&!used&&!plan[i][night===5?"Dual":"Net"]&&bitesAt(i,plan)>=3;
+const INFO={Net:"Protects the sleeper",Screen:"Blocks the window",Drain:"Treats larvae in a pool",Dual:"Net with two ingredients",Treat:"Cares for the fever",Mend:"Sews a small tear"};
 function draw(){
   buttons=[];g.clearRect(0,0,W,H);render3d();
   CX=!wide?195:S==="defend"?503:683;
@@ -15,7 +15,7 @@ function draw(){
     if(wide){g.fillStyle="#0b1020";g.fillRect(1006,0,360,640);CX=1186;}
     words(`${coins} coins · swarm in ${Math.max(0,Math.ceil(40-t))}`,40,20,"#ffd166");words(carry?`Click or drop on a ${carry==="Drain"?"pool":"house"}`:"Drag a tool onto your trail",72,17);CX=wide?503:195;
     TOOLS.forEach((k,i)=>{const [x,y,w,h]=card(i);g.fillStyle=carry===k?"#0e4a5c":"#0b1730";g.fillRect(x,y,w,h);g.strokeStyle="#7ff7ff";g.lineWidth=1;g.strokeRect(x,y,w,h);
-      g.fillStyle=coins>=COST[k]?"#eef8ff":"#66728f";g.textAlign=wide?"left":"center";g.font=`700 ${wide?19:15}px system-ui`;g.fillText(wide?`${i+1}  ${k}`:k,wide?x+16:x+w/2,y+30);
+      g.fillStyle=coins>=COST[k]?"#eef8ff":"#66728f";g.textAlign=wide?"left":"center";g.font=`700 ${wide?19:15}px system-ui`;g.fillText(wide?`${i+1}  ${LABEL[k]||k}`:LABEL[k]||k,wide?x+16:x+w/2,y+30);
       if(wide){g.font="14px system-ui";g.fillText(INFO[k],x+16,y+56);g.textAlign="right";}
       g.fillStyle="#ffd166";g.font="700 17px system-ui";g.fillText(COST[k],wide?x+w-16:x+w/2,wide?y+30:y+54);});
     button("Release the swarm",wide?540:685,()=>set("swarm"),"#7ff7ff","#03060f",wide?1031:40,310);}
@@ -28,16 +28,21 @@ function draw(){
   if(night===3&&["hunt","turn","defend","swarm"].includes(S)){ // rain
     const now=performance.now();g.strokeStyle="rgba(180,205,255,.35)";g.lineWidth=1;g.beginPath();
     for(let i=0;i<150;i++){const x=(i*97.3)%(wide&&S==="defend"?1000:W),y=(i*53.7+now*.7)%H;g.moveTo(x,y);g.lineTo(x-4,y+16);}g.stroke();}
+  if(S==="defend"&&night===3&&route.length){const [x,y]=toScreen(...HOUSES[route[0]],2.5);g.fillStyle="#7fd4ff";g.font="700 14px system-ui";g.textAlign="center";g.fillText("Beside the water",x,y-34);}
   if(S==="dawn"){
     CX=W/2;g.fillStyle="#070b18dd";g.fillRect(0,wide?360:470,W,H);
-    const safe=route.filter(i=>bitesAt(i,plan)<3).length;
+    const safe=score();
     words("Dawn",wide?70:90,54);words(`${safe} of ${route.length} homes protected`,wide?398:515,28);
     words(`Strongest measure: ${strongest()}`,wide?432:550,19,"#7ff7ff");
-    words("Malaria parasites spread through the bites of",wide?464:595,16);words("infected female Anopheles mosquitoes.",wide?486:620,16);
+    const L=LESSON[night-1];words(L[0],wide?464:595,16);words(L[1],wide?486:620,16);
+    if(night===4&&carrier()!==undefined)words(`Home ${carrier()+1}: felt fine, but carried parasites.`,wide?340:483,17,"#ffd166");
     button("Defend against my flight",wide?512:660,share,"#7ff7ff","#03060f",wide?CX-320:CX-155);
-    button(friend?"Fly your own night":night<3&&route.some(i=>bitesAt(i,plan)<3)?["Night 2: the nets","Night 3: rainy season"][night-1]:"Play again",wide?512:725,()=>{if(night<3&&route.some(i=>bitesAt(i,plan)<3))night++;history.replaceState(null,"",location.pathname);start();},"#0b1730","#eef8ff",wide?CX+10:CX-155);
+    button(friend?"Fly your own night":night<5&&score()>0?["Night 2: the nets","Night 3: rainy season","Night 4: silent carrier","Night 5: resistance"][night-1]:"Play again",wide?512:725,()=>{if(night<5&&score()>0)night++;history.replaceState(null,"",location.pathname);start();},"#0b1730","#eef8ff",wide?CX+10:CX-155);
     words("A teaching game with invented numbers.",wide?600:820,13,"#98a2bf");CX=wide?503:195;}
 }
+const LESSON=[["Malaria spreads through the bites of","infected female Anopheles mosquitoes."],["A torn net protects less.","Check nets, then mend or replace them."],
+["Larvicide only supplements nets, where","pools are few, fixed and findable."],["People can carry parasites and feel well.","Nets protect everyone. Test anyone with fever."],
+["Where mosquitoes resist pyrethroids,","newer nets help, but not on their own."]];
 const card=i=>wide?[1031,100+i*102,310,86]:[10+i*94,748,86,70];
 function share(){
   const url=location.href.split("#")[0]+(night>1?`#n${night}r=`:"#r=")+route.join("");
@@ -57,7 +62,7 @@ c.onpointerdown=e=>{
   if(S==="hunt"||S==="room")stick={x,y,dx:0,dy:0};
   if(S==="defend"){const i=TOOLS.findIndex((k,i)=>{const [a,b,w,h]=card(i);return x>=a&&x<=a+w&&y>=b&&y<=b+h;});
     if(i>=0)carry=TOOLS[i];else if(carry&&apply(carry,...toWorld(x,y)))carry=null;}
-  if(S==="swarm"&&!used){const i=houseAt(...toWorld(x,y));if(i>=0&&atRisk(i)){plan[i].Net=true;used=true;}}
+  if(S==="swarm"&&!used){const i=houseAt(...toWorld(x,y));if(i>=0&&atRisk(i)){plan[i][night===5?"Dual":"Net"]=true;used=true;}}
 };
 c.onpointermove=e=>{if(!stick)return;const [x,y]=at(e),l=Math.max(45,Math.hypot(x-stick.x,y-stick.y));stick.dx=(x-stick.x)/l;stick.dy=(y-stick.y)/l;};
 c.onpointerup=c.onpointercancel=e=>{stick=null;if(S==="defend"&&carry&&apply(carry,...toWorld(...at(e))))carry=null;};

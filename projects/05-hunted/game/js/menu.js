@@ -22,8 +22,8 @@ function view(name){ // which HTML panel is on top: title, help, settings, intro
 }
 function title(){
   paused=false;set("menu");view("title");
-  $("n2").disabled=!save.unlocked;$("n2").textContent=save.unlocked?"Night 2: The nets":"Night 2: locked";
-  $("n3").disabled=!save.unlocked3;$("n3").textContent=save.unlocked3?"Night 3: Rainy season":"Night 3: locked";
+  const top=save.level||(save.unlocked3?3:save.unlocked?2:1),names=["The nets","Rainy season","Silent carrier","Resistance"];
+  names.forEach((name,k)=>{const b=$(`n${k+2}`),open=top>=k+2;b.disabled=!open;b.textContent=`Night ${k+2}: ${open?name:"locked"}`;});
   $("best").textContent=save.best?`Best night: ${stars(save.best)}`:"";
 }
 function intro(){sound();view("intro");set("black");}
@@ -47,10 +47,9 @@ function menuTick(){
   else if(S==="menu"&&shown==="intro"){$("line").textContent="Tonight, she is you.";if(t>6)play();}
   $("intro").classList.toggle("dark",S==="black");
   if(S==="dawn"){
-    const n=Math.min(3,route.filter(i=>bitesAt(i,plan)<3).length);
+    const n=Math.min(3,score());
     if(n>save.best){save.best=n;store();}
-    if(night===1&&n&&!save.unlocked){save.unlocked=true;store();}
-    if(night===2&&n&&!save.unlocked3){save.unlocked3=true;store();}
+    if(score()&&night<5&&(save.level||1)<=night){save.level=night+1;store();}
     $("stars").textContent=stars(n);
   }
   $("stars").hidden=S!=="dawn";
@@ -61,7 +60,7 @@ $("options").onclick=()=>view("settings");
 $("skip").onclick=()=>play();
 $("n1").onclick=()=>{night=1;intro();};
 $("n2").onclick=()=>{sound();play(2);};
-$("n3").onclick=()=>{sound();play(3);};
+[3,4,5].forEach(k=>$(`n${k}`).onclick=()=>{sound();play(k);});
 document.querySelectorAll(".back").forEach(b=>b.onclick=()=>view("title"));
 $("sound").onclick=()=>{save.sound=!save.sound;store();applySettings();};
 $("quality").onclick=()=>{save.low=!save.low;store();applySettings();};
