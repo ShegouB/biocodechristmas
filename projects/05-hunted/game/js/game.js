@@ -1,6 +1,6 @@
 // ---------- on-screen interface ----------
 const atRisk=i=>route.includes(i)&&!used&&!plan[i][night===5?"Dual":"Net"]&&bitesAt(i,plan)>=3;
-const INFO={Net:"Protects the sleeper",Screen:"Blocks the window",Drain:"Treats larvae in a pool",Dual:"Net with two ingredients",Treat:"Cares for the fever",Mend:"Sews a small tear"};
+const INFO={Net:"Protects the sleeper",Screen:"Blocks the window",Drain:"Treats larvae in a pool",Dual:"Net with two ingredients",Treat:"Test first, treat if positive",Mend:"Sews a small tear"};
 function draw(){
   buttons=[];g.clearRect(0,0,W,H);render3d();
   CX=!wide?195:S==="defend"?503:683;
@@ -34,6 +34,7 @@ function draw(){
     const safe=score();
     words("Dawn",wide?70:90,54);words(`${safe} of ${route.length} homes protected`,wide?398:515,28);
     words(`Strongest measure: ${strongest()}`,wide?432:550,19,"#7ff7ff");
+    if(night!==2)words(plan[1].Treat?"Care badge: fever tested and treated":"The sleeper with fever still needs a test",wide?308:452,17,plan[1].Treat?"#8dffb0":"#ff9db0");
     const L=LESSON[night-1];words(L[0],wide?464:595,16);words(L[1],wide?486:620,16);
     if(night===4&&carrier()!==undefined)words(`Home ${carrier()+1}: felt fine, but carried parasites.`,wide?340:483,17,"#ffd166");
     button("Defend against my flight",wide?512:660,share,"#7ff7ff","#03060f",wide?CX-320:CX-155);

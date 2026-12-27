@@ -24,7 +24,7 @@ function title(){
   paused=false;set("menu");view("title");
   const top=save.level||(save.unlocked3?3:save.unlocked?2:1),names=["The nets","Rainy season","Silent carrier","Resistance"];
   names.forEach((name,k)=>{const b=$(`n${k+2}`),open=top>=k+2;b.disabled=!open;b.textContent=`Night ${k+2}: ${open?name:"locked"}`;});
-  $("best").textContent=save.best?`Best night: ${stars(save.best)}`:"";
+  $("best").textContent=[save.best?`Best night: ${stars(save.best)}`:"",(save.care||[]).length?`Care badges: ${save.care.length} of 4`:""].filter(Boolean).join("  ·  ");
 }
 function intro(){sound();view("intro");set("black");}
 function play(n){night=n||night;history.replaceState(null,"",location.pathname);start();moved=false;view("");set("hunt");}
@@ -47,6 +47,8 @@ function menuTick(){
   else if(S==="menu"&&shown==="intro"){$("line").textContent="Tonight, she is you.";if(t>6)play();}
   $("intro").classList.toggle("dark",S==="black");
   if(S==="dawn"){
+    save.care=save.care||[];
+    if(plan[1].Treat&&!save.care.includes(night)){save.care.push(night);store();}
     const n=Math.min(3,score());
     if(n>save.best){save.best=n;store();}
     if(score()&&night<5&&(save.level||1)<=night){save.level=night+1;store();}

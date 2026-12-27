@@ -11,10 +11,10 @@ addEventListener("resize",resize);
 function inWorld(fn){g.save();if(wide)g.transform(0,K,-K,0,OX+844*K,OY);fn();g.restore();}
 
 const HOUSES=[[85,250],[305,300],[85,480],[305,540]],POOL=[195,660],COST={Net:15,Screen:20,Drain:25,Treat:10,Mend:8,Dual:20};
-const LABEL={Drain:"Larvicide"};
+const LABEL={Drain:"Larvicide",Treat:"Test+treat"};
 let TOOLS=["Net","Screen","Drain","Treat"],night=1,bigTear=-1,note="";
 const POOLS=[[195,660],[195,420],[195,150]]; // Night 3 uses all three
-function setNight(){TOOLS=["Net","Screen",night===5?"Dual":"Drain",night===2?"Mend":"Treat"];coins=[70,32,58,55,62][night-1];COST.Drain=night===3?6:25;COST.Net=night===5?12:15;}
+function setNight(){TOOLS=["Net","Screen",night===5?"Dual":"Drain",night===2?"Mend":"Treat"];coins=[70,32,68,55,72][night-1];COST.Drain=night===3?6:25;COST.Net=night===5?12:15;}
 // Night 2: every sleeper has a net, but the holes sit at different heights
 const gy=()=>night===2?[560,470,590,510][house]:560;
 const gx=()=>230+(house%2?1:-1)*(gy()-160)*.28;
