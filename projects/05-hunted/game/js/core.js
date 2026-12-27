@@ -12,6 +12,8 @@ function inWorld(fn){g.save();if(wide)g.transform(0,K,-K,0,OX+844*K,OY);fn();g.r
 
 const HOUSES=[[85,250],[305,300],[85,480],[305,540]],POOL=[195,660],COST={Net:15,Screen:20,Drain:25,Treat:10,Mend:8};
 let TOOLS=["Net","Screen","Drain","Treat"],night=1,bigTear=-1,note="";
+const POOLS=[[195,660],[195,420],[195,150]]; // Night 3 uses all three
+function setNight(){TOOLS=["Net","Screen","Drain",night===2?"Mend":"Treat"];coins=[70,32,58][night-1];COST.Drain=night===3?12:25;}
 // Night 2: every sleeper has a net, but the holes sit at different heights
 const gy=()=>night===2?[560,470,590,510][house]:560;
 const gx=()=>230+(house%2?1:-1)*(gy()-160)*.28;
@@ -22,9 +24,9 @@ const noise=document.createElement("canvas");noise.width=390;noise.height=844;
 let done=0;
 function set(s){S=s;t=0;done=0;idle=0;stick=null;buttons=[];}
 function start(){
-  route=[];plan=HOUSES.map(()=>({}));plan.drain=false;bigTear=-1;note="";TOOLS=["Net","Screen","Drain",night===2?"Mend":"Treat"];coins=night===2?32:70;used=false;feed=0;carry=null;m={x:195,y:780};
-  const h=location.hash.match(/^#(n2)?r=([0-3]{1,3})$/);friend=!!h;
-  if(h){night=h[1]?2:1;TOOLS[3]=night===2?"Mend":"Treat";coins=night===2?32:70;}
+  route=[];plan=HOUSES.map(()=>({}));plan.drain=false;bigTear=-1;note="";setNight();used=false;feed=0;carry=null;m={x:195,y:780};
+  const h=location.hash.match(/^#(?:n([23]))?r=([0-3]{1,3})$/);friend=!!h;
+  if(h){night=+h[1]||1;setNight();}
   if(h){route=[...new Set([...h[2]].map(Number))];set("turn");}else set("menu");
 }
 function disc(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
@@ -63,13 +65,13 @@ function update(dt){
     if(feed>1.3){route.push(house);m={x:HOUSES[house][0],y:HOUSES[house][1]};set(route.length===3?"turn":"hunt");}
   }else if(S==="turn"&&t>5&&(bigTear=night===2?route[0]:-1,true))set("defend");
   else if(S==="defend"){
-    if(night===2?coins<8:coins<10||(coins<15&&(plan[1].Treat||!route.includes(1))))done+=dt;else done=0;
+    if(night===3?coins<10:night===2?coins<8:coins<10||(coins<15&&(plan[1].Treat||!route.includes(1))))done+=dt;else done=0;
     if(t>40||done>1.5)set("swarm");
   }
   else if(S==="swarm"&&t>8)set("dawn");
 }
 const torn=i=>p=>p[i].Net?.2:night!==2?1:p[i].Mend?.25:i===bigTear?.85:.6;
-const bitesAt=(i,p)=>10*(p.drain?.6:1)*torn(i)(p)*(p[i].Screen?.3:1);
+const bitesAt=(i,p)=>10*(night===3?1.6-.4*p.drain:p.drain?.6:1)*torn(i)(p)*(p[i].Screen?.3:1);
 const total=p=>route.reduce((n,i)=>n+bitesAt(i,p),0);
 function strongest(){
   const gain=k=>{const p=plan.map(o=>({...o}));p.drain=plan.drain;if(k==="Drain")p.drain=false;else p.forEach(o=>o[k]=false);return total(p)-total(plan);};
@@ -77,6 +79,9 @@ function strongest(){
   return gain(best)>0?{Net:"bed nets",Screen:"window screens",Drain:"draining water",Mend:"mending nets"}[best]:"none yet";
 }
 function apply(tool,x,y){
+  if(tool==="Drain"&&night===3){
+    plan.pools=plan.pools||[];const k=POOLS.findIndex((q,i)=>!plan.pools.includes(i)&&Math.hypot(x-q[0],y-q[1])<70);
+    if(k<0||coins<COST.Drain)return false;plan.pools.push(k);plan.drain=plan.pools.length;coins-=COST.Drain;return true;}
   if(tool==="Mend"&&Math.abs(x-HOUSES[bigTear]?.[0])<70&&Math.abs(y-HOUSES[bigTear]?.[1])<65){note="Too torn to mend: hang a new net";return false;}
   if(tool==="Drain"){if(!plan.drain&&coins>=25&&Math.hypot(x-POOL[0],y-POOL[1])<70){plan.drain=true;coins-=25;return true;}return false;}
   const i=HOUSES.findIndex(h=>Math.abs(x-h[0])<70&&Math.abs(y-h[1])<65);

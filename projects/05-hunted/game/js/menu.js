@@ -23,6 +23,7 @@ function view(name){ // which HTML panel is on top: title, help, settings, intro
 function title(){
   paused=false;set("menu");view("title");
   $("n2").disabled=!save.unlocked;$("n2").textContent=save.unlocked?"Night 2: The nets":"Night 2: locked";
+  $("n3").disabled=!save.unlocked3;$("n3").textContent=save.unlocked3?"Night 3: Rainy season":"Night 3: locked";
   $("best").textContent=save.best?`Best night: ${stars(save.best)}`:"";
 }
 function intro(){sound();view("intro");set("black");}
@@ -49,6 +50,7 @@ function menuTick(){
     const n=Math.min(3,route.filter(i=>bitesAt(i,plan)<3).length);
     if(n>save.best){save.best=n;store();}
     if(night===1&&n&&!save.unlocked){save.unlocked=true;store();}
+    if(night===2&&n&&!save.unlocked3){save.unlocked3=true;store();}
     $("stars").textContent=stars(n);
   }
   $("stars").hidden=S!=="dawn";
@@ -59,6 +61,7 @@ $("options").onclick=()=>view("settings");
 $("skip").onclick=()=>play();
 $("n1").onclick=()=>{night=1;intro();};
 $("n2").onclick=()=>{sound();play(2);};
+$("n3").onclick=()=>{sound();play(3);};
 document.querySelectorAll(".back").forEach(b=>b.onclick=()=>view("title"));
 $("sound").onclick=()=>{save.sound=!save.sound;store();applySettings();};
 $("quality").onclick=()=>{save.low=!save.low;store();applySettings();};

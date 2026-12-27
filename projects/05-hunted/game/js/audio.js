@@ -1,5 +1,5 @@
 // Music, positional wing buzz, sound cues and vibration. All synthesized, no files.
-let mix=null,pan=null,nextBeat=0,beat=0,heard={},notes=0;
+let rain=null,mix=null,pan=null,nextBeat=0,beat=0,heard={},notes=0;
 function setupMix(){
   mix=audio.createGain();mix.connect(audio.destination);
   pan=audio.createStereoPanner?audio.createStereoPanner():audio.createGain();
@@ -39,6 +39,9 @@ function soundTick(){
   if(pan.pan){const side=wide&&S==="hunt"?(422-m.y)/422:(m.x-195)/195;pan.pan.value=S==="black"?Math.max(-1,Math.min(1,(t-2.5)/2)):Math.max(-1,Math.min(1,side));}
   if(!on)return;
   cue();
+  if(!rain){const b=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const src=audio.createBufferSource(),low=audio.createBiquadFilter();src.buffer=b;src.loop=true;low.type="lowpass";low.frequency.value=1800;rain=audio.createGain();src.connect(low).connect(rain).connect(mix);src.start();}
+  rain.gain.value=night===3&&["hunt","room","turn","defend","swarm"].includes(S)?.05:0;
   const now=audio.currentTime,md=mood();
   if(!md||now<nextBeat)return;
   nextBeat=now+md.step;beat++;

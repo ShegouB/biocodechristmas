@@ -102,6 +102,7 @@ for(let n=0;n<600;n++){const k=n%6;if(!k){spot.userData.x=(rnd3()<.5?-1:1)*(1.6+
   spot.position.set(spot.userData.x+rnd3()*.35,.15,spot.userData.z+rnd3()*.35);spot.rotation.set(rnd3()*.5-.25,0,rnd3()*.5-.25);spot.scale.setScalar(.6+rnd3()*.8);spot.updateMatrix();tuft.setMatrixAt(n,spot.matrix);}
 tuft.receiveShadow=true;village.add(tuft);
 const pool=add(village,tube(1.7,1.7,40,.05),mat(0x2f6f95,{metalness:.8,roughness:.08}),0,.05,0);pool.position.copy(P(...POOL,.05));pool.scale.z=.5;
+const extra=POOLS.slice(1).map(q=>{const o=pool.clone();o.position.copy(P(...q,.06));village.add(o);return o;});
 let trailMesh=null,trailKey="";
 const bugs=Array.from({length:30},()=>add(village,ball(.13),mat(0xff4d6d,{emissive:0xaa1030})));
 const flyer=mosquitoModel();village.add(flyer);
@@ -181,7 +182,7 @@ function render3d(){
     const lit=!dawn||(route.includes(i)&&bitesAt(i,plan)<3&&t>.6*route.indexOf(i));
     o.glass.emissiveIntensity=lit?1:0;o.glass.color.set(lit?0xffc46b:0x111725);o.lamp.intensity=lit?1:0;
   });
-  pool.visible=!plan.drain;
+  const dry=plan.pools||[];pool.visible=night===3?!dry.includes(0):!plan.drain;extra.forEach((o,i)=>o.visible=night===3&&!dry.includes(i+1));
   crowns.forEach((c,i)=>c.rotation.z=.04*Math.sin(now/900+i*2));
   flyer.visible=S==="hunt"||S==="menu";
   if(S==="menu"){flyer.position.set(Math.sin(now/2600)*4,4,Math.cos(now/3400)*6);flyer.rotation.y=now/2600;flyer.scale.setScalar(2);flap(flyer,now);}

@@ -25,6 +25,9 @@ function draw(){
       g.font="700 14px system-ui";g.textAlign="center";g.fillText(big?"Big tear":"Small tear",a,b+5);});
     if(note)words(note,wide?606:655,17,"#ff8da0");
   }
+  if(night===3&&["hunt","turn","defend","swarm"].includes(S)){ // rain
+    const now=performance.now();g.strokeStyle="rgba(180,205,255,.35)";g.lineWidth=1;g.beginPath();
+    for(let i=0;i<150;i++){const x=(i*97.3)%(wide&&S==="defend"?1000:W),y=(i*53.7+now*.7)%H;g.moveTo(x,y);g.lineTo(x-4,y+16);}g.stroke();}
   if(S==="dawn"){
     CX=W/2;g.fillStyle="#070b18dd";g.fillRect(0,wide?360:470,W,H);
     const safe=route.filter(i=>bitesAt(i,plan)<3).length;
@@ -32,12 +35,12 @@ function draw(){
     words(`Strongest measure: ${strongest()}`,wide?432:550,19,"#7ff7ff");
     words("Malaria parasites spread through the bites of",wide?464:595,16);words("infected female Anopheles mosquitoes.",wide?486:620,16);
     button("Defend against my flight",wide?512:660,share,"#7ff7ff","#03060f",wide?CX-320:CX-155);
-    button(friend?"Fly your own night":night===1&&route.some(i=>bitesAt(i,plan)<3)?"Night 2: the nets":"Play again",wide?512:725,()=>{if(night===1&&route.some(i=>bitesAt(i,plan)<3))night=2;history.replaceState(null,"",location.pathname);start();},"#0b1730","#eef8ff",wide?CX+10:CX-155);
+    button(friend?"Fly your own night":night<3&&route.some(i=>bitesAt(i,plan)<3)?["Night 2: the nets","Night 3: rainy season"][night-1]:"Play again",wide?512:725,()=>{if(night<3&&route.some(i=>bitesAt(i,plan)<3))night++;history.replaceState(null,"",location.pathname);start();},"#0b1730","#eef8ff",wide?CX+10:CX-155);
     words("A teaching game with invented numbers.",wide?600:820,13,"#98a2bf");CX=wide?503:195;}
 }
 const card=i=>wide?[1031,100+i*102,310,86]:[10+i*94,748,86,70];
 function share(){
-  const url=location.href.split("#")[0]+(night===2?"#n2r=":"#r=")+route.join("");
+  const url=location.href.split("#")[0]+(night>1?`#n${night}r=`:"#r=")+route.join("");
   if(navigator.share)navigator.share({title:"HUNTED",text:"Defend against my flight",url}).catch(()=>{});
   else navigator.clipboard.writeText(url).then(()=>alert("Link copied"),()=>prompt("Copy this link",url));
 }
