@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My 2026 Constellation</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 20%,#1b2050,#080b1c 70%) fixed #080b1c;color:#f6f1e7;font-family:system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:32px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+main[hidden]{display:none}
+h1{margin:0;font:700 36px/1.15 Georgia,serif}p{margin:0;color:#aab3d6}
+input{width:100%;min-height:52px;padding:0 16px;border-radius:16px;border:2px solid #e9c77b;background:#0d1229;color:inherit;font:16px system-ui}
+button{min-height:48px;border-radius:28px;border:2px solid var(--c,#56608f);background:none;color:var(--c,#f6f1e7);font:700 15px system-ui;cursor:pointer}
+button.on,button.main{background:var(--c,#e9c77b);border-color:var(--c,#e9c77b);color:#080b1c}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px}.row button{flex:1}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:16px;background:#121733;border:1px solid #2a3260;overflow-wrap:anywhere}
+li span{flex:1}li button{min-width:44px;border:0}
+canvas{width:100%;max-height:68dvh;object-fit:contain}
+small{color:#8d96bb;text-align:center}
+</style>
+</head>
+<body>
+<main id="form">
+  <h1>What lit up<br>your 2026?</h1>
+  <p>Add at least three moments. Each one becomes a star.</p>
+  <label for="m">A moment</label>
+  <input id="m" maxlength="60" placeholder="I learned to ask for help">
+  <div class="row" id="kinds"></div>
+  <button id="add">Add this star</button>
+  <ul id="list"></ul>
+  <button class="main" id="light" disabled>Light my sky</button>
+  <small>Your words stay on your device.</small>
+</main>
+<main id="sky" hidden>
+  <canvas id="c" width="1080" height="1600" aria-label="Your constellation"></canvas>
+  <button class="main" id="video">Save as video</button>
+  <div class="row"><button id="image">Save image</button><button id="rename">Rename</button></div>
+  <button id="back">Edit my moments</button>
+</main>
+<script>
+const KINDS={Win:"#e9c77b",Lesson:"#8fd8ff","Thank you":"#ff9db0"};
+const $=id=>document.getElementById(id),cv=$("c"),g=cv.getContext("2d");
+let moments=[],kind="Win",name="",t0=0,audio=null,tape=null,played=0,recording=false;
+try{const s=JSON.parse(localStorage.getItem("sky2026"));if(s){moments=s.moments;name=s.name;}}catch(e){}
+const store=()=>{try{localStorage.setItem("sky2026",JSON.stringify({moments,name}));}catch(e){}};
+
+for(const k in KINDS){const b=document.createElement("button");b.textContent=k;b.style.setProperty("--c",KINDS[k]);
+  b.onclick=()=>{kind=k;render();};$("kinds").append(b);}
+function render(){
+  [...$("kinds").children].forEach(b=>{b.className=b.textContent===kind?"on":"";b.setAttribute("aria-pressed",b.textContent===kind);});
+  $("list").replaceChildren(...moments.map((m,i)=>{
+    const li=document.createElement("li"),s=document.createElement("span"),x=document.createElement("button");
+    s.textContent="★ "+m.text;s.style.color=KINDS[m.kind];x.textContent="×";x.setAttribute("aria-label","Remove "+m.text);
+    x.onclick=()=>{moments.splice(i,1);store();render();};li.append(s,x);return li;}));
+  $("light").disabled=moments.length<3;$("add").disabled=moments.length>=12;
+}
+function addMoment(){
+  const text=$("m").value.trim();if(!text||moments.length>=12)return;
+  moments.push({text,kind});$("m").value="";store();render();
+}
+$("add").onclick=addMoment;$("m").onkeydown=e=>{if(e.key==="Enter")addMoment();};
+
+// The same words always give the same sky
+function random(seed){return()=>(seed=(seed*16807)%2147483647)/2147483647;}
+function seedOf(s){let h=7;for(const ch of s)h=(h*31+ch.codePointAt(0))%2147483646;return h+1;}
+let stars=[],dust=[];
+function build(){
+  const r=random(seedOf(moments.map(m=>m.kind+m.text).join("|")));
+  const n=moments.length;
+  stars=moments.map((m,i)=>({...m,x:540+Math.sin(i*2.4+r()*.8)*(180+r()*230),y:1120-i*(820/(n-1))+r()*60-30}));
+  dust=Array.from({length:260},()=>[r()*1080,r()*1600,.6+r()*2.2,r()*7]);
+  if(!name){
+    const count=k=>moments.filter(m=>m.kind===k).length;
+    const top=Object.keys(KINDS).sort((a,b)=>count(b)-count(a))[0];
+    name={Win:"The Brave Builder",Lesson:"The Quiet Learner","Thank you":"The Grateful Heart"}[top];
+  }
+}
+function note(i){
+  if(!audio)return;
+  const f=[392,440,523,587,659,784][i%6],o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
+  o.type="triangle";o.frequency.value=f;v.gain.setValueAtTime(.001,t);v.gain.exponentialRampToValueAtTime(.16,t+.04);v.gain.exponentialRampToValueAtTime(.001,t+2.2);
+  o.connect(v);v.connect(audio.destination);v.connect(tape);o.start(t);o.stop(t+2.3);
+}
+function text(s,x,y,size,color,font="Georgia,serif",a=1){
+  g.globalAlpha=a;g.fillStyle=color;g.textAlign="center";g.font=`700 ${size}px ${font}`;g.fillText(s,x,y,1000);g.globalAlpha=1;
+}
+function draw(now){
+  if($("sky").hidden)return;
+  const T=(now-t0)/1000,n=stars.length;
+  const bg=g.createRadialGradient(540,620,80,540,800,1100);bg.addColorStop(0,"#262b63");bg.addColorStop(1,"#080b1c");
+  g.fillStyle=bg;g.fillRect(0,0,1080,1600);
+  for(const [x,y,r,p] of dust){g.globalAlpha=.35+.3*Math.sin(now/700+p);g.fillStyle="#dfe6ff";g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+  g.globalAlpha=1;text("MY 2026",540,110,36,"#e9c77b","system-ui");
+  const shown=Math.min(n,Math.floor(T/1.1)+1);
+  while(played<shown)note(played++);
+  g.strokeStyle="rgba(246,241,231,.45)";g.lineWidth=3;g.beginPath();
+  for(let i=1;i<shown;i++){const a=stars[i-1],b=stars[i],u=Math.min(1,T/1.1-i+.3);g.moveTo(a.x,a.y);g.lineTo(a.x+(b.x-a.x)*Math.max(0,u),a.y+(b.y-a.y)*Math.max(0,u));}
+  g.stroke();
+  stars.slice(0,shown).forEach((s,i)=>{
+    const grow=Math.min(1,(T-i*1.1)*2),R=(34+4*Math.sin(now/400+i))*grow,c=KINDS[s.kind];
+    g.fillStyle=g.shadowColor=c;g.shadowBlur=40;g.beginPath();g.moveTo(s.x,s.y-R);
+    for(const [cx,cy,x,y] of [[1,-1,R,0],[1,1,0,R],[-1,1,-R,0],[-1,-1,0,-R]])g.quadraticCurveTo(s.x+cx*R*.13,s.y+cy*R*.13,s.x+x,s.y+y);
+    g.fill();g.shadowBlur=0;
+  });
+  // one caption at a time, then they cycle
+  const k=T<n*1.1?shown-1:Math.floor((T-n*1.1)/2.2)%n,s=stars[k];
+  if(s){g.strokeStyle=KINDS[s.kind];g.lineWidth=2;g.beginPath();g.arc(s.x,s.y,52,0,7);g.stroke();
+    text(s.kind.toUpperCase(),540,1270,30,KINDS[s.kind],"system-ui");text(s.text,540,1335,46,"#f6f1e7");}
+  const end=Math.max(0,Math.min(1,T-n*1.1));
+  const c=k2=>moments.filter(m=>m.kind===k2).length;
+  text(name,540,1450,72,"#f6f1e7","Georgia,serif",end);
+  text([["Win","win"],["Lesson","lesson"],["Thank you","thank-you"]].map(([k2,w])=>`${c(k2)} ${w}${c(k2)===1?"":"s"}`).join(" · "),540,1510,32,"#aab3d6","system-ui",end);
+  text("#BioCodeChristmas",540,1565,26,"#8d96bb","system-ui",end);
+  requestAnimationFrame(draw);
+}
+function play(){t0=performance.now();played=0;requestAnimationFrame(draw);}
+$("light").onclick=()=>{
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();tape=tape||audio.createMediaStreamDestination();audio.resume();
+  build();store();$("form").hidden=true;$("sky").hidden=false;scrollTo(0,0);play();
+};
+$("back").onclick=()=>{if(recording)return;$("sky").hidden=true;$("form").hidden=false;name="";render();};
+$("rename").onclick=()=>{if(recording)return;const v=prompt("Name your constellation",name);if(v&&v.trim()){name=v.trim().slice(0,30);store();}};
+function save(blob,file){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file;a.click();}
+$("image").onclick=()=>{ // wait until every star is lit
+  if(performance.now()-t0<stars.length*1100+1000)t0=performance.now()-stars.length*1100-1000;
+  setTimeout(()=>cv.toBlob(b=>save(b,"my_2026_sky.png")),100);
+};
+$("video").onclick=()=>{
+  if(recording)return;
+  if(!window.MediaRecorder||!cv.captureStream){alert("Video recording is not supported here. Save the image instead.");return;}
+  recording=true;$("video").textContent="Recording, keep this page open";
+  const stream=cv.captureStream(30);tape.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const type=["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+  const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8000000}),parts=[];
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{save(new Blob(parts,{type}),"my_2026_sky."+(type.includes("mp4")?"mp4":"webm"));recording=false;$("video").textContent="Save as video";};
+  play();rec.start();setTimeout(()=>rec.stop(),stars.length*1100+4000);
+};
+render();
+</script>
+</body>
+</html>
