@@ -15,7 +15,7 @@
     <g transform="translate(503 23)" stroke="#d9c4b0" stroke-width="2" fill="none"><path d="M0 0l-20 24M0 0l-4 34M0 0l12 28M0 0l16 8"/><ellipse cx="0" cy="-12" rx="26" ry="7" fill="#cfe2ff66" stroke="none" transform="rotate(-25)"/><ellipse cx="10" cy="7" rx="18" ry="6" fill="#8a3b2e" stroke="none" transform="rotate(30)"/><circle r="7" fill="#4a2c22" stroke="none"/></g>
   </svg>
   <p>The threat you fight is you.</p>
-  <button class="main" id="play">Play</button><button id="help">How to play</button><button id="options">Settings</button>
+  <button class="main" id="play">Play</button><button id="n1" hidden>Night 1</button><button id="n2">Night 2</button><button id="help">How to play</button><button id="options">Settings</button>
   <small id="best"></small>
 </section>
 <section class="panel" id="howto" hidden>
@@ -23,20 +23,22 @@
   <p><b>Hunt.</b> Drag to fly, or use the arrow keys. Find the gap in each net and feed three times.</p>
   <p><b>Defend.</b> Your route turns red. Drag a tool onto a house or the pool (keys 1 to 4).</p>
   <p><b>Save.</b> When the swarm comes, tap one flashing house.</p>
+  <p><b>Night 2.</b> Nets are torn. Mend small tears; big ones need a new net.</p>
   <p><b>Dawn.</b> Each protected home earns a star.</p>
   <button class="back main">Got it</button>
 </section>
 <section class="panel" id="settings" hidden>
-  <h2>Settings</h2><button id="sound"></button><button id="quality"></button><button class="back main">Back</button>
+  <h2>Settings</h2><button id="sound"></button><button id="quality"></button><button id="again">Show the tutorial again</button><button class="back main">Back</button>
 </section>
 <section class="panel" id="intro" hidden><p id="line"></p><button id="skip">Skip</button></section>
 <section class="panel" id="pause" hidden><h2>Paused</h2><button class="main" id="resume">Resume</button><button id="quit">Quit to title</button></section>
 <button id="pauseBtn" aria-label="Pause" hidden>II</button>
-<div id="stars" hidden></div>
+<div id="stars" hidden></div><div id="coach" role="status" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/core.js"></script>
 <script src="js/scene3d.js"></script>
 <script src="js/game.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/menu.js"></script>
 </body>
 </html>

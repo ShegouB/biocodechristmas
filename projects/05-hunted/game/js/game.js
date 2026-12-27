@@ -1,13 +1,13 @@
 // ---------- on-screen interface ----------
 const atRisk=i=>route.includes(i)&&!used&&!plan[i].Net&&bitesAt(i,plan)>=3;
-const INFO={Net:"Protects the sleeper",Screen:"Blocks the window",Drain:"Fewer mosquitoes hatch",Treat:"Cares for the fever"};
+const INFO={Net:"Protects the sleeper",Screen:"Blocks the window",Drain:"Fewer mosquitoes hatch",Treat:"Cares for the fever",Mend:"Sews a small tear"};
 function draw(){
   buttons=[];g.clearRect(0,0,W,H);render3d();
   CX=!wide?195:S==="defend"?503:683;
   if(S==="room"){words(feed?"Feeding... stay close":netted()&&!inNet(m.x,m.y)?"Find the gap in the net":"Get close to the sleeper",50,24);
     g.fillStyle="#ff5d73";g.fillRect(CX-100,66,200*Math.min(1,feed/1.3),6);words(`Fed ${route.length} of 3`,98,16);}
   if(S==="hunt")words(`Follow the lit windows · fed ${route.length} of 3`,40,wide?22:18);
-  if(S==="turn"){words(friend?"A friend flew this route.":"That red line was you.",wide?54:100,30);if(t>3)words("Now protect them.",wide?605:790,26);}
+  if(S==="turn"){if(t>2)words(friend?"A friend flew this route.":"That red line was you.",wide?54:100,30);if(t>3)words("Now protect them.",wide?605:790,26);}
   if(S==="swarm"){words("The swarm follows your route",40,22);words(used?"Repair used":"One emergency net: tap a flashing house",wide?68:74,17,"#7ff7ff");
     HOUSES.forEach(([x,y],i)=>{if(!atRisk(i))return;const [a,b]=toScreen(x,y,2.5);g.strokeStyle="#ffd166";g.lineWidth=4;g.beginPath();g.arc(a,b,(wide?58:42)+Math.sin(t*8)*6,0,7);g.stroke();
       g.fillStyle="#ffd166";g.font="700 15px system-ui";g.textAlign="center";g.fillText("Tap to save",a,b+5);});}
@@ -19,6 +19,12 @@ function draw(){
       if(wide){g.font="14px system-ui";g.fillText(INFO[k],x+16,y+56);g.textAlign="right";}
       g.fillStyle="#ffd166";g.font="700 17px system-ui";g.fillText(COST[k],wide?x+w-16:x+w/2,wide?y+30:y+54);});
     button("Release the swarm",wide?540:685,()=>set("swarm"),"#7ff7ff","#03060f",wide?1031:40,310);}
+  if(S==="defend"&&night===2){ // show which nets are torn, and how badly
+    route.forEach(i=>{if(plan[i].Net||plan[i].Mend)return;const [a,b]=toScreen(...HOUSES[i],2.5),big=i===bigTear;
+      g.strokeStyle=g.fillStyle=big?"#ff4d6d":"#ffd166";g.lineWidth=big?5:3;g.setLineDash([9,7]);g.beginPath();g.arc(a,b,big?46:36,0,7);g.stroke();g.setLineDash([]);
+      g.font="700 14px system-ui";g.textAlign="center";g.fillText(big?"Big tear":"Small tear",a,b+5);});
+    if(note)words(note,wide?606:655,17,"#ff8da0");
+  }
   if(S==="dawn"){
     CX=W/2;g.fillStyle="#070b18dd";g.fillRect(0,wide?360:470,W,H);
     const safe=route.filter(i=>bitesAt(i,plan)<3).length;
@@ -26,12 +32,12 @@ function draw(){
     words(`Strongest measure: ${strongest()}`,wide?432:550,19,"#7ff7ff");
     words("Malaria parasites spread through the bites of",wide?464:595,16);words("infected female Anopheles mosquitoes.",wide?486:620,16);
     button("Defend against my flight",wide?512:660,share,"#7ff7ff","#03060f",wide?CX-320:CX-155);
-    button(friend?"Fly your own night":"Play another night",wide?512:725,()=>{history.replaceState(null,"",location.pathname);start();},"#0b1730","#eef8ff",wide?CX+10:CX-155);
+    button(friend?"Fly your own night":night===1&&route.some(i=>bitesAt(i,plan)<3)?"Night 2: the nets":"Play again",wide?512:725,()=>{if(night===1&&route.some(i=>bitesAt(i,plan)<3))night=2;history.replaceState(null,"",location.pathname);start();},"#0b1730","#eef8ff",wide?CX+10:CX-155);
     words("A teaching game with invented numbers.",wide?600:820,13,"#98a2bf");CX=wide?503:195;}
 }
 const card=i=>wide?[1031,100+i*102,310,86]:[10+i*94,748,86,70];
 function share(){
-  const url=location.href.split("#")[0]+"#r="+route.join("");
+  const url=location.href.split("#")[0]+(night===2?"#n2r=":"#r=")+route.join("");
   if(navigator.share)navigator.share({title:"HUNTED",text:"Defend against my flight",url}).catch(()=>{});
   else navigator.clipboard.writeText(url).then(()=>alert("Link copied"),()=>prompt("Copy this link",url));
 }

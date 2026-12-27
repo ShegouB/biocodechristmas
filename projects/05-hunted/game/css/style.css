@@ -12,3 +12,6 @@ button.main{background:#ff3d5e;border-color:#ff3d5e;color:#fff}
 #pauseBtn{position:fixed;z-index:4;top:10px;left:10px;min-width:48px}
 #stars{position:fixed;z-index:4;top:21%;width:100%;text-align:center;font-size:44px;color:#ffd166;pointer-events:none;text-shadow:0 2px 8px #000}
 #title{background:radial-gradient(#050a18cc,#050a1855)}
+#coach{position:fixed;z-index:4;left:50%;bottom:24%;transform:translateX(-50%);width:max-content;max-width:86vw;padding:12px 22px;border-radius:30px;background:#050a18e6;border:2px solid #7ff7ff;font:700 17px system-ui;text-align:center;pointer-events:none}
+#coach[hidden]{display:none}
+button[hidden]{display:none}button:disabled{opacity:.4;cursor:default}
