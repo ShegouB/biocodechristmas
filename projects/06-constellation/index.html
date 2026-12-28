@@ -41,7 +41,7 @@ small{color:#8d96bb;text-align:center}
   <button class="main" id="video">Save as video</button>
   <div class="row"><button id="image">Save image</button><button id="rename">Rename</button></div>
   <button id="back">Edit my moments</button>
-  <div id="done" hidden><p>Your file is ready.</p><button class="main" id="share">Share or save to phone</button><a id="dl">Download file</a></div>
+  <div id="done" hidden><p id="info">Your file is ready.</p><button class="main" id="share">Share or save to phone</button><a id="dl">Download file</a></div>
 </main>
 <script>
 const KINDS={Win:"#e9c77b",Lesson:"#8fd8ff","Thank you":"#ff9db0"};
@@ -131,7 +131,7 @@ let ready=null,url="";
 function save(blob,name){
   const type=blob.type.split(";")[0]; // plain type, without codec details
   ready=new File([blob],name,{type});
-  URL.revokeObjectURL(url);url=URL.createObjectURL(ready);
+  URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([blob],{type}));
   $("dl").href=url;$("dl").download=name;
   $("share").hidden=!(navigator.canShare&&navigator.canShare({files:[ready]}));
   $("done").hidden=false;$("done").scrollIntoView({block:"end"});
@@ -141,16 +141,36 @@ $("image").onclick=()=>{ // wait until every star is lit
   if(performance.now()-t0<stars.length*1100+1000)t0=performance.now()-stars.length*1100-1000;
   setTimeout(()=>cv.toBlob(b=>save(b,"my_2026_sky.png")),100);
 };
+function record(withSound){
+  recording=true;$("done").hidden=true;$("video").textContent="Recording, keep this page open";
+  const stream=cv.captureStream(30);
+  if(withSound)tape.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const type=(withSound?["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4","video/webm"]:["video/mp4","video/webm"]).find(t=>MediaRecorder.isTypeSupported(t));
+  const parts=[];let rec,finished=false;
+  const finish=()=>{
+    if(finished)return;finished=true;
+    const blob=new Blob(parts,{type});
+    if(blob.size<20000){ // empty or broken: try once more without sound
+      if(withSound)return record(false);
+      recording=false;$("video").textContent="Save as video";
+      alert("This phone could not record the video. Use your screen recorder instead.");return;
+    }
+    recording=false;$("video").textContent="Save as video";
+    save(blob,"my_2026_sky."+(type.includes("mp4")?"mp4":"webm"));
+    $("info").textContent=`Your video is ready: ${(blob.size/1e6).toFixed(1)} MB${withSound?"":", without sound"}.`;
+  };
+  try{
+    rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4000000});
+    rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+    rec.onstop=finish;rec.onerror=finish;
+    play();rec.start();
+    setTimeout(()=>{if(rec.state!=="inactive")rec.stop();else finish();},stars.length*1100+4000);
+  }catch(e){finish();}
+}
 $("video").onclick=()=>{
   if(recording)return;
   if(!window.MediaRecorder||!cv.captureStream){alert("Video recording is not supported here. Save the image instead.");return;}
-  recording=true;$("done").hidden=true;$("video").textContent="Recording, keep this page open";
-  const stream=cv.captureStream(30);tape.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
-  const type=["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
-  const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8000000}),parts=[];
-  rec.ondataavailable=e=>parts.push(e.data);
-  rec.onstop=()=>{save(new Blob(parts,{type}),"my_2026_sky."+(type.includes("mp4")?"mp4":"webm"));recording=false;$("video").textContent="Save as video";};
-  play();rec.start();setTimeout(()=>rec.stop(),stars.length*1100+4000);
+  audio.resume().then(()=>record(true));
 };
 render();
 </script>
