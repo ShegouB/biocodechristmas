@@ -141,36 +141,46 @@ $("image").onclick=()=>{ // wait until every star is lit
   if(performance.now()-t0<stars.length*1100+1000)t0=performance.now()-stars.length*1100-1000;
   setTimeout(()=>cv.toBlob(b=>save(b,"my_2026_sky.png")),100);
 };
-function record(withSound){
-  recording=true;$("done").hidden=true;$("video").textContent="Recording, keep this page open";
-  const stream=cv.captureStream(30);
+// Record a smaller copy of the sky: many phone encoders cannot handle 1080x1600
+const small=document.createElement("canvas");small.width=640;small.height=944;
+const sg=small.getContext("2d");
+const ATTEMPTS=[[true,"video/mp4"],[true,"video/webm"],[false,"video/mp4"],[false,"video/webm"]];
+function record(step){
+  const rest=ATTEMPTS.slice(step).findIndex(([,t])=>MediaRecorder.isTypeSupported(t));
+  if(rest<0){
+    recording=false;$("video").textContent="Save as video";
+    setTimeout(()=>alert("This phone could not record the video. Use your screen recorder instead."),100);return;
+  }
+  step+=rest;
+  const [withSound,type]=ATTEMPTS[step];
+  recording=true;$("done").hidden=true;$("video").textContent=`Recording (try ${step+1}), keep this page open`;
+  const copy=()=>sg.drawImage(cv,0,0,small.width,small.height);
+  copy();
+  const stream=small.captureStream(30),copier=setInterval(copy,33);
   if(withSound)tape.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
-  const type=(withSound?["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4","video/webm"]:["video/mp4","video/webm"]).find(t=>MediaRecorder.isTypeSupported(t));
   const parts=[];let rec,finished=false;
   const finish=()=>{
-    if(finished)return;finished=true;
+    if(finished)return;finished=true;clearInterval(copier);
     const blob=new Blob(parts,{type});
     if(blob.size<20000){ // empty or broken: try once more without sound
-      if(withSound)return record(false);
-      recording=false;$("video").textContent="Save as video";
-      alert("This phone could not record the video. Use your screen recorder instead.");return;
+      return record(step+1);
     }
     recording=false;$("video").textContent="Save as video";
     save(blob,"my_2026_sky."+(type.includes("mp4")?"mp4":"webm"));
     $("info").textContent=`Your video is ready: ${(blob.size/1e6).toFixed(1)} MB${withSound?"":", without sound"}.`;
   };
   try{
-    rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4000000});
+    rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2000000});
     rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
     rec.onstop=finish;rec.onerror=finish;
-    play();rec.start();
+    play();rec.start(1000);
     setTimeout(()=>{if(rec.state!=="inactive")rec.stop();else finish();},stars.length*1100+4000);
   }catch(e){finish();}
 }
 $("video").onclick=()=>{
   if(recording)return;
   if(!window.MediaRecorder||!cv.captureStream){alert("Video recording is not supported here. Save the image instead.");return;}
-  audio.resume().then(()=>record(true));
+  audio.resume().then(()=>record(0));
 };
 render();
 </script>
