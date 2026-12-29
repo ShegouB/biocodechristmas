@@ -36,15 +36,37 @@ small{color:#8d96bb;text-align:center}
   #tags button{min-height:34px;padding:0 16px;font-size:13px}#tags{display:flex;gap:8px}
   #send{min-width:260px;min-height:52px;background:var(--k);border-color:var(--k);color:#080b1c}
   .quiet{border:0;min-height:30px;color:#aab3d6;font-weight:400}#now{border:0;color:#e9c77b;font-size:16px}
-@media(min-width:900px){
-  #sky:not([hidden]){max-width:none;height:100dvh;padding:16px;display:grid;grid-template-columns:auto 300px;grid-template-rows:repeat(5,auto);justify-content:center;align-content:center;column-gap:40px}
-  #sky canvas{grid-column:1;grid-row:1/6;height:calc(100dvh - 32px);max-height:none;width:auto;border-radius:20px}
-  #sky>:not(canvas){grid-column:2;align-self:center}
-}
 @media(max-width:899px){
+  #image{grid-column:1/-1}#actions button{min-height:46px}#dock{gap:8px}
   #stage{padding:110px 16px calc(20px + env(safe-area-inset-bottom))}
   #stage .mid{width:100%;max-width:520px}
   #stage input{font-size:19px}
+}
+#sky{position:fixed;inset:0;overflow:auto;background:#040612;color:#eef4ff}#sky[hidden]{display:none}
+#view{position:fixed;inset:0;width:100%;height:100%;max-height:none}
+#c{position:fixed;left:-9999px;top:0;width:270px}
+#sky em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.22em;color:#7ff7ff}
+.glass{background:rgba(13,22,56,.66);border:1px solid rgba(127,247,255,.38);border-radius:18px;backdrop-filter:blur(10px);box-shadow:0 0 30px rgba(127,247,255,.08)}
+#sky header{position:relative;text-align:center;padding:14px;background:none;border:0;box-shadow:none;backdrop-filter:none}
+#sky h2{margin:4px 0;font:700 32px/1.1 Georgia,serif;overflow-wrap:anywhere}
+#stats,#stats2{display:flex;gap:8px;justify-content:center}
+#stats span,#stats2 span{flex:1;font-size:10px;letter-spacing:.18em;color:#9fb0dc;text-align:center}
+#stats b,#stats2 b{display:block;font-size:28px;letter-spacing:0;color:var(--c)}
+#stats,#sky aside{display:none}
+#dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;margin:auto;max-width:520px}
+#current{padding:12px 16px;min-height:74px}#moment{margin:6px 0 0;font:18px Georgia,serif;color:#eef4ff;overflow-wrap:anywhere}
+#actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sky button{--c:rgba(127,247,255,.38);color:#7ff7ff;background:rgba(13,22,56,.75)}
+#sky button.cta{border:0;color:#04101f;background:linear-gradient(90deg,#7ff7ff,#b6a4ff);box-shadow:0 0 26px rgba(127,247,255,.55);grid-column:1/-1;order:-1}
+#replay{display:none}#links{display:flex;justify-content:center;gap:16px}#sky #links button{border:0;background:none;min-height:30px;color:#9fb0dc;font-weight:400}
+#done{position:fixed;z-index:5;left:50%;top:40%;transform:translate(-50%,-50%);width:min(340px,90vw);padding:20px;display:flex;flex-direction:column;gap:10px;text-align:center;background:#0d1638}
+#mine li{cursor:pointer;background:none;border:0;padding:9px 10px;border-radius:12px;font-size:14px}#mine li.on{background:rgba(127,247,255,.16)}
+@media(min-width:900px){
+  #sky header{position:fixed;left:32px;top:32px;width:min(300px,23vw);padding:20px;text-align:left;background:rgba(13,22,56,.66);border:1px solid rgba(127,247,255,.38);backdrop-filter:blur(10px)}
+  #sky h2{font-size:clamp(28px,2.8vw,40px)}#stats{display:flex;margin-top:10px}#stats2,#current{display:none}
+  #sky aside{display:block;position:fixed;right:32px;top:32px;width:min(300px,23vw);max-height:calc(100dvh - 150px);overflow:auto;padding:18px}
+  #dock{max-width:640px;bottom:14px}#actions{grid-template-columns:1fr 1.15fr 1fr}#sky button.cta{grid-column:auto;order:0}#replay{display:block}
+  #links{position:fixed;left:32px;bottom:24px}
 }
 </style>
 </head>
@@ -60,13 +82,19 @@ small{color:#8d96bb;text-align:center}
   <button class="main" id="light" disabled>Light my sky</button>
   <small>Your words stay on your device.</small>
 </main>
-<main id="sky" hidden>
+<div id="sky" hidden>
+  <canvas id="view" aria-hidden="true"></canvas>
   <canvas id="c" width="1080" height="1600" aria-label="Your constellation"></canvas>
-  <button class="main" id="video">Save as video</button>
-  <div class="row"><button id="image">Save image</button><button id="rename">Rename</button></div>
-  <button id="back">Edit my moments</button>
-  <div id="done" hidden><p id="info">Your file is ready.</p><button class="main" id="share">Share or save to phone</button><a id="dl">Download file</a></div>
-</main>
+  <header class="glass"><em>CONSTELLATION · 2026</em><h2 id="title"></h2><div id="stats"></div></header>
+  <aside class="glass"><em>YOUR STARS</em><ul id="mine"></ul></aside>
+  <div id="dock">
+    <div class="glass" id="current" aria-live="polite"><em id="meta"></em><p id="moment"></p></div>
+    <div id="stats2"></div>
+    <div id="actions"><button id="replay">Replay</button><button class="cta" id="video">Save as video</button><button id="image">Save image</button></div>
+    <div id="links"><button id="back">Edit my moments</button><button id="rename">Rename</button></div>
+  </div>
+  <div id="done" class="glass" hidden><p id="info">Your file is ready.</p><button class="cta" id="share">Share or save to phone</button><a id="dl">Download file</a><button id="close">Close</button></div>
+</div>
 <section id="stage">
   <canvas id="field" aria-hidden="true"></canvas>
   <div class="mid">
@@ -106,17 +134,21 @@ $("add").onclick=addMoment;$("m").onkeydown=e=>{if(e.key==="Enter")addMoment();}
 // The same words always give the same sky
 function random(seed){return()=>(seed=(seed*16807)%2147483647)/2147483647;}
 function seedOf(s){let h=7;for(const ch of s)h=(h*31+ch.codePointAt(0))%2147483646;return h+1;}
-let stars=[],dust=[];
+let stars=[],dust=[],picked=-1,shownSel=-1;
+const view=$("view"),vg=view.getContext("2d");
+const HUE={Win:"#ffd98a",Lesson:"#7ff7ff","Thank you":"#ff8fc0"};
 function build(){
   const r=random(seedOf(moments.map(m=>m.kind+m.text).join("|")));
-  const n=moments.length;
-  stars=moments.map((m,i)=>({...m,x:540+Math.sin(i*2.4+r()*.8)*(180+r()*230),y:1120-i*(820/(n-1))+r()*60-30}));
-  dust=Array.from({length:260},()=>[r()*1080,r()*1600,.6+r()*2.2,r()*7]);
-  if(!name){
-    const count=k=>moments.filter(m=>m.kind===k).length;
-    const top=Object.keys(KINDS).sort((a,b)=>count(b)-count(a))[0];
-    name={Win:"The Brave Builder",Lesson:"The Quiet Learner","Thank you":"The Grateful Heart"}[top];
-  }
+  stars=moments.map((m,i)=>({...m,t:i/(moments.length-1),u:(i%2?.62:0)+r()*.38}));
+  dust=Array.from({length:300},()=>[r(),r(),.5+r()*1.6,r()*7]);
+  picked=-1;shownSel=-1;
+  if(!name){const count=k=>moments.filter(m=>m.kind===k).length,top=Object.keys(KINDS).sort((a,b)=>count(b)-count(a))[0];
+    name={Win:"The Brave Builder",Lesson:"The Quiet Learner","Thank you":"The Grateful Heart"}[top];}
+  $("title").textContent=name;
+  const html=[["Win","WINS"],["Lesson","LESSONS"],["Thank you","THANKS"]].map(([k,l])=>`<span style="--c:${HUE[k]}"><b>${moments.filter(m=>m.kind===k).length}</b>${l}</span>`).join("");
+  $("stats").innerHTML=$("stats2").innerHTML=html;
+  $("mine").replaceChildren(...stars.map((st,i)=>{const li=document.createElement("li");li.textContent="● "+st.text;li.style.color=HUE[st.kind];li.tabIndex=0;
+    li.onclick=()=>picked=i;li.onkeydown=e=>{if(e.key==="Enter")picked=i;};return li;}));
 }
 function note(i){
   if(!audio)return;
@@ -124,45 +156,61 @@ function note(i){
   o.type="triangle";o.frequency.value=f;v.gain.setValueAtTime(.001,t);v.gain.exponentialRampToValueAtTime(.16,t+.04);v.gain.exponentialRampToValueAtTime(.001,t+2.2);
   o.connect(v);v.connect(audio.destination);v.connect(tape);o.start(t);o.stop(t+2.3);
 }
+const place=(box,across)=>stars.map(st=>across?[box[0]+st.t*box[2],box[1]+st.u*box[3]]:[box[0]+st.u*box[2],box[1]+(1-st.t)*box[3]]);
+function scene(x,W,H,box,across,now,shown,sel){
+  const T=(now-t0)/1000,cx=box[0]+box[2]/2,cy=box[1]+box[3]/2,R=Math.max(box[2],box[3])*.55,k=Math.max(1,W<900?W/390:1);
+  const cloud=(px,py,r,c)=>{const q=x.createRadialGradient(px,py,0,px,py,r);q.addColorStop(0,c);q.addColorStop(1,"rgba(4,6,18,0)");x.fillStyle=q;x.fillRect(0,0,W,H);};
+  x.fillStyle="#040612";x.fillRect(0,0,W,H);
+  cloud(cx,cy,R*1.6,"rgba(75,59,214,.55)");cloud(cx+R*.5,cy+R*.25,R,"rgba(199,56,143,.3)");
+  for(const [a,b,r,p] of dust){x.globalAlpha=.3+.4*Math.abs(Math.sin(now/900+p));x.fillStyle="#dfe9ff";x.beginPath();x.arc(a*W,b*H,r,0,7);x.fill();}
+  x.strokeStyle="#7ff7ff";
+  [[1,.32],[1.28,.18],[1.55,.1]].forEach(([m,a],i)=>{x.globalAlpha=a;x.setLineDash(i?[2,9]:[]);x.lineDashOffset=now/60*(i?1:-1);x.beginPath();x.ellipse(cx,cy,R*m,R*m*.42,-.31,0,7);x.stroke();});
+  x.setLineDash([]);x.globalAlpha=1;
+  const beam=x.createLinearGradient(0,H,0,0);beam.addColorStop(0,"rgba(127,247,255,.17)");beam.addColorStop(1,"rgba(127,247,255,0)");x.fillStyle=beam;
+  x.beginPath();x.moveTo(cx-20*k,H);x.lineTo(cx-90*k,0);x.lineTo(cx+90*k,0);x.lineTo(cx+20*k,H);x.fill();
+  const P=place(box,across);
+  for(let i=1;i<shown;i++){const [ax,ay]=P[i-1],[bx,by]=P[i],u=Math.max(0,Math.min(1,T/1.1-i+.5)),ex=ax+(bx-ax)*u,ey=ay+(by-ay)*u;
+    for(const [w,a,c] of [[12,.12,"#7ff7ff"],[6,.3,"#7ff7ff"],[1.6,1,"#eaffff"]]){x.lineWidth=w*k;x.globalAlpha=a;x.strokeStyle=c;x.beginPath();x.moveTo(ax,ay);x.lineTo(ex,ey);x.stroke();}}
+  x.globalAlpha=1;
+  P.slice(0,shown).forEach(([px,py],i)=>{
+    const c=HUE[stars[i].kind],grow=Math.max(0,Math.min(1,(T-i*1.1)*2)),r=(26+3*Math.sin(now/350+i))*k*grow;
+    if(!r)return;
+    const q=x.createRadialGradient(px,py,0,px,py,r);q.addColorStop(0,"#fff");q.addColorStop(.25,c);q.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=q;x.beginPath();x.arc(px,py,r,0,7);x.fill();
+    x.strokeStyle=c;x.lineWidth=k;x.globalAlpha=.6;x.beginPath();x.moveTo(px-r*1.3,py);x.lineTo(px+r*1.3,py);x.moveTo(px,py-r*1.3);x.lineTo(px,py+r*1.3);x.stroke();x.globalAlpha=1;
+    if(i===sel){x.lineWidth=1.5*k;x.beginPath();x.arc(px,py,30*k,0,7);x.stroke();x.setLineDash([4,8]);x.lineDashOffset=-now/40;x.beginPath();x.arc(px,py,42*k,0,7);x.stroke();x.setLineDash([]);}
+  });
+}
 function text(s,x,y,size,color,font="Georgia,serif",a=1){
   g.globalAlpha=a;g.fillStyle=color;g.textAlign="center";g.font=`700 ${size}px ${font}`;g.fillText(s,x,y,1000);g.globalAlpha=1;
 }
+const screenBox=()=>{const W=innerWidth,H=innerHeight;if(W>=900){const side=Math.min(300,W*.23)+90;return [side,100,W-side*2,H-260];}
+  const dock=$("dock").offsetHeight,top=130;return [55,top,W-110,Math.max(120,H-dock-top-40)];};
 function draw(now){
   if($("sky").hidden)return;
-  const T=(now-t0)/1000,n=stars.length;
-  const bg=g.createRadialGradient(540,620,80,540,800,1100);bg.addColorStop(0,"#262b63");bg.addColorStop(1,"#080b1c");
-  g.fillStyle=bg;g.fillRect(0,0,1080,1600);
-  for(const [x,y,r,p] of dust){g.globalAlpha=.35+.3*Math.sin(now/700+p);g.fillStyle="#dfe6ff";g.beginPath();g.arc(x,y,r,0,7);g.fill();}
-  g.globalAlpha=1;text("MY 2026",540,110,36,"#e9c77b","system-ui");
-  const shown=Math.min(n,Math.floor(T/1.1)+1);
+  const T=Math.max(0,(now-t0)/1000),n=stars.length,shown=Math.min(n,Math.floor(T/1.1)+1);
   while(played<shown)note(played++);
-  g.strokeStyle="rgba(246,241,231,.45)";g.lineWidth=3;g.beginPath();
-  for(let i=1;i<shown;i++){const a=stars[i-1],b=stars[i],u=Math.min(1,T/1.1-i+.3);g.moveTo(a.x,a.y);g.lineTo(a.x+(b.x-a.x)*Math.max(0,u),a.y+(b.y-a.y)*Math.max(0,u));}
-  g.stroke();
-  stars.slice(0,shown).forEach((s,i)=>{
-    const grow=Math.min(1,(T-i*1.1)*2),R=(34+4*Math.sin(now/400+i))*grow,c=KINDS[s.kind];
-    g.fillStyle=g.shadowColor=c;g.shadowBlur=40;g.beginPath();g.moveTo(s.x,s.y-R);
-    for(const [cx,cy,x,y] of [[1,-1,R,0],[1,1,0,R],[-1,1,-R,0],[-1,-1,0,-R]])g.quadraticCurveTo(s.x+cx*R*.13,s.y+cy*R*.13,s.x+x,s.y+y);
-    g.fill();g.shadowBlur=0;
-  });
-  // one caption at a time, then they cycle
-  const k=T<n*1.1?shown-1:Math.floor((T-n*1.1)/2.2)%n,s=stars[k];
-  if(s){g.strokeStyle=KINDS[s.kind];g.lineWidth=2;g.beginPath();g.arc(s.x,s.y,52,0,7);g.stroke();
-    text(s.kind.toUpperCase(),540,1270,30,KINDS[s.kind],"system-ui");text(s.text,540,1335,46,"#f6f1e7");}
-  const end=Math.max(0,Math.min(1,T-n*1.1));
-  const c=k2=>moments.filter(m=>m.kind===k2).length;
-  text(name,540,1450,72,"#f6f1e7","Georgia,serif",end);
-  text([["Win","win"],["Lesson","lesson"],["Thank you","thank-you"]].map(([k2,w])=>`${c(k2)} ${w}${c(k2)===1?"":"s"}`).join(" · "),540,1510,32,"#aab3d6","system-ui",end);
-  text("#BioCodeChristmas",540,1565,26,"#8d96bb","system-ui",end);
+  const sel=picked>=0?picked:T<n*1.1?shown-1:Math.floor((T-n*1.1)/2.6)%n,st=stars[sel];
+  // the file people save: sky, name and totals, without buttons
+  scene(g,1080,1600,[190,330,700,760],false,now,shown,sel);
+  text("CONSTELLATION · 2026",540,110,32,"#7ff7ff","system-ui");text(name,540,200,72,"#eef4ff");
+  text(st.kind.toUpperCase(),540,1260,30,HUE[st.kind],"system-ui");text(st.text,540,1325,46,"#eef4ff");
+  [["Win","WINS"],["Lesson","LESSONS"],["Thank you","THANKS"]].forEach(([k,l],i)=>{text(String(moments.filter(m=>m.kind===k).length),300+i*240,1440,60,HUE[k],"system-ui");text(l,300+i*240,1485,24,"#9fb0dc","system-ui");});
+  text("#BioCodeChristmas",540,1560,26,"#8d96bb","system-ui");
+  // the screen
+  const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio,2);
+  if(view.width!==Math.round(W*dpr)||view.height!==Math.round(H*dpr)){view.width=Math.round(W*dpr);view.height=Math.round(H*dpr);}
+  vg.setTransform(dpr,0,0,dpr,0,0);scene(vg,W,H,screenBox(),W>=900,now,shown,sel);
+  if(sel!==shownSel){shownSel=sel;$("meta").textContent=`${st.kind.toUpperCase()} · STAR ${sel+1} OF ${n}`;$("meta").style.color=HUE[st.kind];$("moment").textContent=st.text;
+    [...$("mine").children].forEach((li,i)=>li.classList.toggle("on",i===sel));}
   requestAnimationFrame(draw);
 }
-function play(){t0=performance.now();played=0;requestAnimationFrame(draw);}
+function play(){t0=performance.now();played=0;picked=-1;requestAnimationFrame(draw);}
 $("light").onclick=()=>{
   audio=audio||new (window.AudioContext||window.webkitAudioContext)();tape=tape||audio.createMediaStreamDestination();audio.resume();
   build();store();$("form").hidden=true;$("sky").hidden=false;scrollTo(0,0);play();
 };
 $("back").onclick=()=>{if(recording)return;$("sky").hidden=true;$("form").hidden=false;name="";render();};
-$("rename").onclick=()=>{if(recording)return;const v=prompt("Name your constellation",name);if(v&&v.trim()){name=v.trim().slice(0,30);store();}};
+$("rename").onclick=()=>{if(recording)return;const v=prompt("Name your constellation",name);if(v&&v.trim()){name=v.trim().slice(0,30);$("title").textContent=name;store();}};
 // Phones can block downloads that start by themselves, so the person taps to share or download
 let ready=null,url="";
 function save(blob,name){
@@ -171,7 +219,7 @@ function save(blob,name){
   URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([blob],{type}));
   $("dl").href=url;$("dl").download=name;
   $("share").hidden=!(navigator.canShare&&navigator.canShare({files:[ready]}));
-  $("done").hidden=false;$("done").scrollIntoView({block:"end"});
+  $("done").hidden=false;
 }
 $("share").onclick=()=>navigator.share({files:[ready]}).catch(e=>{if(e.name!=="AbortError")alert("Sharing did not work. Try Download.");});
 $("image").onclick=()=>{ // wait until every star is lit
@@ -272,6 +320,9 @@ function sky2(now){
 }
 kind=QUESTIONS[turn][0];requestAnimationFrame(sky2);
 render();
+$("replay").onclick=()=>{if(!recording)play();};
+$("close").onclick=()=>$("done").hidden=true;
+view.onclick=e=>{const P=place(screenBox(),innerWidth>=900),i=P.findIndex(([x,y])=>Math.hypot(e.clientX-x,e.clientY-y)<32);if(i>=0)picked=i;};
 </script>
 </body>
 </html>
