@@ -22,6 +22,30 @@ canvas{width:100%;max-height:68dvh;object-fit:contain}
 small{color:#8d96bb;text-align:center}
 #done{display:flex;flex-direction:column;gap:10px;text-align:center}#done[hidden],#share[hidden]{display:none}
 #dl{padding:14px;border-radius:28px;border:2px solid #e9c77b;color:#e9c77b;font-weight:700;text-decoration:none}
+  #form{display:none}
+  #stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.2vh,20px);text-align:center;overflow:auto;justify-content:safe center;padding:16px;background:#05060f}
+  #form[hidden]~#stage{display:none}
+  #stage::after{content:"";position:fixed;left:50%;bottom:-2250px;width:2400px;height:2400px;margin-left:-1200px;border-radius:50%;background:#0a0d22;box-shadow:0 0 90px 24px #5b66c9aa;pointer-events:none}
+  #stage>*{position:relative;z-index:2;flex:none}
+  #stage #field{position:fixed;inset:0;width:100%;height:100%;max-height:none;z-index:1}
+  #stage .mid{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vh,18px);width:min(720px,60vw)}
+  #dots{display:flex;gap:14px}#dots i{width:11px;height:11px;border-radius:50%;background:#343b6b}
+  #count{letter-spacing:.35em;font-size:13px;font-weight:700;color:#e9c77b}
+  #q{margin:0;font:700 clamp(32px,4vw,52px)/1.15 Georgia,serif}
+  #stage input{border:0;border-bottom:2px solid var(--k);border-radius:0;background:none;text-align:center;font:italic 28px Georgia,serif;outline:0}
+  #tags button{min-height:34px;padding:0 16px;font-size:13px}#tags{display:flex;gap:8px}
+  #send{min-width:260px;min-height:52px;background:var(--k);border-color:var(--k);color:#080b1c}
+  .quiet{border:0;min-height:30px;color:#aab3d6;font-weight:400}#now{border:0;color:#e9c77b;font-size:16px}
+@media(min-width:900px){
+  #sky:not([hidden]){max-width:none;height:100dvh;padding:16px;display:grid;grid-template-columns:auto 300px;grid-template-rows:repeat(5,auto);justify-content:center;align-content:center;column-gap:40px}
+  #sky canvas{grid-column:1;grid-row:1/6;height:calc(100dvh - 32px);max-height:none;width:auto;border-radius:20px}
+  #sky>:not(canvas){grid-column:2;align-self:center}
+}
+@media(max-width:899px){
+  #stage{padding:110px 16px calc(20px + env(safe-area-inset-bottom))}
+  #stage .mid{width:100%;max-width:520px}
+  #stage input{font-size:19px}
+}
 </style>
 </head>
 <body>
@@ -43,6 +67,19 @@ small{color:#8d96bb;text-align:center}
   <button id="back">Edit my moments</button>
   <div id="done" hidden><p id="info">Your file is ready.</p><button class="main" id="share">Share or save to phone</button><a id="dl">Download file</a></div>
 </main>
+<section id="stage">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="mid">
+    <div id="dots" aria-hidden="true"></div><div id="count"></div>
+    <h1 id="q"></h1>
+    <input id="w" maxlength="60" aria-labelledby="q" autocomplete="off">
+    <div id="tags"></div>
+    <button id="send">Send it to the sky</button>
+    <button class="quiet" id="skip">Press Enter · or ask me something else</button>
+    <button id="now">Light my sky now</button>
+    <small id="tip"></small>
+  </div>
+</section>
 <script>
 const KINDS={Win:"#e9c77b",Lesson:"#8fd8ff","Thank you":"#ff9db0"};
 const $=id=>document.getElementById(id),cv=$("c"),g=cv.getContext("2d");
@@ -182,6 +219,58 @@ $("video").onclick=()=>{
   if(!window.MediaRecorder||!cv.captureStream){alert("Video recording is not supported here. Save the image instead.");return;}
   audio.resume().then(()=>record(0));
 };
+// ---------- laptop: one star at a time ----------
+const QUESTIONS=[["Win","What did you manage to do?","I finished something that scared me"],["Lesson","What did this year teach you?","Asking for help is not failing"],
+["Thank you","Who do you want to thank?","My mentor, for not giving up on me"],["Win","What are you proud of?","I kept going"],["Lesson","What would you tell yourself in January?","Start before you feel ready"]];
+let turn=moments.length%QUESTIONS.length,flying=null,hover=-1;
+const field=$("field"),f=field.getContext("2d");
+for(const k in KINDS){const b=document.createElement("button");b.textContent=k;b.style.setProperty("--c",KINDS[k]);b.onclick=()=>{kind=k;render();$("w").focus();};$("tags").append(b);}
+const narrow=()=>innerWidth<900;
+const spot=i=>{if(narrow())return [innerWidth*((i%6)+.5)/6,30+Math.floor(i/6)*44+(i%2)*14];const side=i%2?1:-1,n=Math.floor(i/2);return [innerWidth/2+side*(innerWidth*.36+(n%2)*innerWidth*.07),90+n*(innerHeight-200)/6];};
+function paint(){
+  const full=moments.length>=12,[,question,example]=QUESTIONS[turn];
+  $("q").textContent=full?"Your sky is full.":question;$("w").placeholder=example;$("w").disabled=$("send").disabled=full;
+  $("count").textContent=full?"12 STARS":`STAR ${moments.length+1}`;
+  $("dots").replaceChildren(...Array.from({length:Math.max(5,moments.length)},(_,i)=>{const d=document.createElement("i");if(i<moments.length)d.style.background=KINDS[moments[i].kind];return d;}));
+  [...$("tags").children].forEach(b=>{b.className=b.textContent===kind?"on":"";b.setAttribute("aria-pressed",b.textContent===kind);});
+  $("stage").style.setProperty("--k",KINDS[kind]);
+  $("now").hidden=moments.length<3;
+  $("skip").textContent=narrow()?"Ask me something else":"Press Enter · or ask me something else";
+  $("tip").textContent=moments.length?`${narrow()?"Tap":"Click"} a star to change it.`:"Three stars are enough to light your sky.";
+}
+const list=render;render=()=>{list();paint();};
+function send(){
+  const text=$("w").value.trim();if(!text||moments.length>=12)return;
+  moments.push({text,kind});$("w").value="";flying={i:moments.length-1,t:performance.now()};
+  turn=(turn+1)%QUESTIONS.length;kind=QUESTIONS[turn][0];store();render();
+}
+$("send").onclick=send;$("w").onkeydown=e=>{if(e.key==="Enter")send();};
+$("skip").onclick=()=>{turn=(turn+1)%QUESTIONS.length;kind=QUESTIONS[turn][0];render();$("w").focus();};
+$("now").onclick=()=>$("light").onclick();
+const onSky=e=>e.target===$("stage")||e.target===field;
+const under=e=>moments.findIndex((m,i)=>{const [x,y]=spot(i);return Math.hypot(e.clientX-x,e.clientY-y)<26;});
+$("stage").onmousemove=e=>{hover=onSky(e)?under(e):-1;$("stage").style.cursor=hover<0?"":"pointer";};
+$("stage").onclick=e=>{if(!onSky(e))return;const i=under(e);if(i<0)return;
+  const [m]=moments.splice(i,1);kind=m.kind;$("w").value=m.text;hover=-1;store();render();$("w").focus();};
+const speck=Array.from({length:240},()=>[Math.random(),Math.random()*.82,Math.random()*1.5+.4,Math.random()*7]);
+function sky2(now){
+  requestAnimationFrame(sky2);
+  if(!field.offsetWidth)return;
+  if(field.width!==innerWidth||field.height!==innerHeight){field.width=innerWidth;field.height=innerHeight;}
+  f.clearRect(0,0,field.width,field.height);
+  for(const [x,y,r,p] of speck){f.globalAlpha=.35+.3*Math.sin(now/800+p);f.fillStyle="#dfe6ff";f.beginPath();f.arc(x*field.width,y*field.height,r,0,7);f.fill();}
+  f.globalAlpha=1;
+  moments.forEach((m,i)=>{
+    let [x,y]=spot(i);
+    if(flying&&flying.i===i){const u=Math.min(1,(now-flying.t)/900),e=1-(1-u)**3;x=innerWidth/2+(x-innerWidth/2)*e;y=innerHeight*.55+(y-innerHeight*.55)*e;if(u===1)flying=null;}
+    const back=narrow()?1:2;if(i>=back&&(!narrow()||i%6)){const [px,py]=spot(i-back);f.strokeStyle="rgba(246,241,231,.25)";f.beginPath();f.moveTo(px,py);f.lineTo(x,y);f.stroke();}
+    const R=(i===hover?18:13)+Math.sin(now/400+i)*1.5,c=KINDS[m.kind];f.fillStyle=f.shadowColor=c;f.shadowBlur=18;f.beginPath();f.moveTo(x,y-R);
+    for(const [a,b,dx,dy] of [[1,-1,R,0],[1,1,0,R],[-1,1,-R,0],[-1,-1,0,-R]])f.quadraticCurveTo(x+a*R*.13,y+b*R*.13,x+dx,y+dy);
+    f.fill();f.shadowBlur=0;
+    if(i===hover){f.fillStyle="#f6f1e7";f.font="15px Georgia,serif";f.textAlign="center";f.fillText(m.text,Math.max(150,Math.min(field.width-150,x)),y+38);}
+  });
+}
+kind=QUESTIONS[turn][0];requestAnimationFrame(sky2);
 render();
 </script>
 </body>
